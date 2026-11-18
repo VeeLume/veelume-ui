@@ -92,6 +92,23 @@
 	</Case>
 
 	<Case
+		title="a replaced header owns the count"
+		note="With a `header` snippet the page draws its own band and puts its count there, so the narrowed-count strip stays away: no second count, and nothing pushes the rows down on the click that narrowed them. The strip still comes back to carry Load more when the source reports more."
+		frame={false}
+	>
+		<Surface.Root {descriptor} browse={staticBrowse({ q: 'a' })}>
+			<Surface.List status="ready">
+				{#snippet header()}
+					<div class="flex items-center gap-2 border-b border-border px-3 py-2 text-sm">
+						<span class="font-medium">A page's own bar</span>
+						<span class="ml-auto text-xs text-muted-foreground">its own count</span>
+					</div>
+				{/snippet}
+			</Surface.List>
+		</Surface.Root>
+	</Case>
+
+	<Case
 		title="fetching — the throbber"
 		note="A background fill is running. The track above the rows is reserved whenever a caller reports fetch activity at all, so the bar arriving never shifts the rows — and rows stay on screen throughout, which is the same promise `refreshing` makes."
 		frame={false}

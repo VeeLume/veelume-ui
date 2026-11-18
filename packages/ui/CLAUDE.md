@@ -522,6 +522,9 @@ every surface forever; against a narrowed one it answers the question just asked
 Its trailing slot carries **Load more** (only when the source reports more) —
 reset lives in the filter panel, while a narrowed count over a truncated set is
 exactly where "there may be more matches than these" needs its remedy beside it.
+A list whose `header` snippet replaces the band **owns the count**: the strip then
+renders only to carry Load more, without a count, so it neither restates the
+header's own count nor pushes the rows down on the click that narrowed them.
 
 And again for the **"as of" band**: `updatedAt` renders at the bottom of the list
 only once the data is older than `staleAfter`. Three rules hold it in place:

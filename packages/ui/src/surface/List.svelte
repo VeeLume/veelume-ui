@@ -80,7 +80,15 @@
 		/** The list's one forward action — "New …". Rendered in the header. */
 		action?: Action;
 		onselect?: (row: R) => void;
-		/** Replace the whole header band. The escape hatch, one level down. */
+		/**
+		 * Replace the whole header band. The escape hatch, one level down.
+		 *
+		 * ⚑ A replacing header OWNS THE COUNT. It sits where the count belongs
+		 * and knows what it shows; a second count strip under it would restate
+		 * it, and appearing only while narrowing it shoves the rows down on the
+		 * very click that narrowed them. So with `header` supplied the strip
+		 * renders only to carry Load more, and without a count.
+		 */
 		header?: Snippet;
 		/** Prepend to the default header, keeping search and filters. */
 		headerLeading?: Snippet;
@@ -267,7 +275,7 @@
 		<ListHeader {action} leading={headerLeading} panel={headerPanel} />
 	{/if}
 
-	{#if s.narrowing}
+	{#if s.narrowing && (!header || (hasMore && onloadmore))}
 		<!-- Only while narrowing. Unnarrowed this row would restate the list and
 		     cost 28px on every surface forever; narrowed it answers the question
 		     the user just asked. The trailing slot carries LOAD MORE, not reset:
@@ -278,9 +286,11 @@
 			class="flex shrink-0 items-center gap-2 border-b border-border px-3 py-1
 			       text-xs text-muted-foreground"
 		>
-			<span class="tabular-nums"
-				>{kit.labels.narrowedCount({ shown: s.shown, total: s.total })}</span
-			>
+			{#if !header}
+				<span class="tabular-nums"
+					>{kit.labels.narrowedCount({ shown: s.shown, total: s.total })}</span
+				>
+			{/if}
 			{#if hasMore && onloadmore}
 				<button
 					type="button"
