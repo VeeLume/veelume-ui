@@ -49,6 +49,9 @@
 		get id() {
 			return own;
 		},
+		get label() {
+			return label;
+		},
 		get invalid() {
 			return !!error;
 		},

@@ -7,9 +7,12 @@
 	 * rather than flip a local flag, and an optimistic knob that snaps back
 	 * on failure must be the caller's decision.
 	 *
-	 * No visible label — `Settings.Row` or a form field owns the text; the
-	 * `label` prop is the accessible name for when nothing else names it.
+	 * No visible label: `Settings.Row` or a `Field` around it has the text, names it
+	 * and makes the text part of what can be clicked. The `label` prop is the
+	 * accessible name for when nothing else names it.
 	 */
+	import { getFieldContext } from './field.js';
+
 	let {
 		checked = false,
 		disabled = false,
@@ -25,6 +28,8 @@
 		/** Receives the requested NEXT state, not the event. */
 		onchange?: (next: boolean) => void;
 	} = $props();
+
+	const field = getFieldContext();
 </script>
 
 <button
@@ -32,7 +37,8 @@
 	role="switch"
 	aria-checked={checked}
 	aria-label={label}
-	{id}
+	id={id ?? field?.id}
+	aria-describedby={field?.note}
 	{disabled}
 	class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border transition-colors
 	       focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none

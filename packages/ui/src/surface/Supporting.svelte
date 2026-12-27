@@ -51,6 +51,7 @@
 		open,
 		onopen,
 		width = null,
+		flush = false,
 		onresize = undefined,
 		actions = undefined,
 		scroll = undefined,
@@ -78,6 +79,8 @@
 		 *  double-click). Omit it and there is no handle — omission removes the
 		 *  control, as everywhere in the kit. */
 		onresize?: (next: number | null) => void;
+		/** For `Section`s in the pane, which bring their own inset. */
+		flush?: boolean;
 		/** Pane-header chrome, left of the toggle — a refresh, a status note. */
 		actions?: Snippet;
 		/** The main pane. Owns its own padding; this box only scrolls it. */
@@ -221,7 +224,10 @@
 			<PanelIcon side="right" open={true} />
 		</button>
 	</Bar>
-	<div class="min-h-0 flex-1 overflow-auto p-4" {@attach paneScroll?.connect}>
+	<div
+		class="min-h-0 flex-1 overflow-auto {flush ? '' : 'p-(--pad)'}"
+		{@attach paneScroll?.connect}
+	>
 		{@render pane()}
 	</div>
 {/snippet}

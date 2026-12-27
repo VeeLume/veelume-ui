@@ -208,3 +208,19 @@ test('the command writes the same colours, with itself on top', () => {
 	const seed: Seed = { ...seeds.violet, extra: { live: 150 } };
 	assert.ok(out.endsWith(themeCss(seed)));
 });
+
+test('an orange stays orange or turns brown as it darkens, never red', () => {
+	const orange: Seed = { neutral: { hue: 65, chroma: 0.01 }, accent: '#da7e07' };
+	for (const scheme of schemes) {
+		const r = roles(orange, scheme);
+		for (const [what, hex] of [
+			['ground of what is selected', r.accentTint],
+			['link', r.link]
+		]) {
+			const [red, green, blue] = parseHex(hex);
+			// Brown and orange lie between red and yellow: green is nearer the middle than blue.
+			const share = (green - blue) / (red - blue);
+			assert.ok(share > 0.35, `${what}, ${scheme}: ${hex}`);
+		}
+	}
+});

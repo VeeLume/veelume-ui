@@ -13,7 +13,6 @@
 			hint="Switch off to see the first-launch flow again on the next start."
 		>
 			<Switch
-				label="Onboarding completed"
 				checked={settings.current?.onboarding_completed ?? false}
 				disabled={!settings.current}
 				onchange={(next) => settings.save({ onboarding_completed: next })}

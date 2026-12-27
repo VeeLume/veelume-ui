@@ -1,5 +1,4 @@
 <script lang="ts" generics="T">
-	import Icon from '../icon/Icon.svelte';
 	/**
 	 * Pick one or several from a collection — the shape stibu derived five
 	 * times (`CustomerPicker`, `ProductPickerDialog`, `GiftCardPicker`,
@@ -17,13 +16,18 @@
 	 *                   embeddable anywhere. `PickerDialog` is the modal
 	 *                   wrapper, nothing more.
 	 *
+	 * Only the rows in sight are drawn, so it may have thousands of items.
+	 *
 	 * Deliberately chrome-free: no outer border, so the dialog and an inline
 	 * host wrap it in their own frame.
 	 */
 	import type { Snippet } from 'svelte';
+	import Button from '../actions/Button.svelte';
+	import { getKitContext } from '../context/index.js';
 	import { holds } from '../form/options.js';
 	import SearchField from '../form/SearchField.svelte';
-	import { getKitContext } from '../context/index.js';
+	import Icon from '../icon/Icon.svelte';
+	import { createWindow } from '../window/index.svelte.js';
 
 	let {
 		items,
@@ -67,6 +71,13 @@
 		const fields = searchIn ?? ((item: T) => [label(item)]);
 		return items.filter((item) => holds(fields(item).filter(Boolean).join(' '), search));
 	});
+	const win = createWindow(() => filtered.length, { estimate: 48 });
+
+	/** A search shows its first results, wherever the list stood. */
+	function find(query: string) {
+		search = query;
+		win.scrollTo(0);
+	}
 
 	function pick(item: T) {
 		if (!multiple) {
@@ -85,56 +96,69 @@
 	}
 </script>
 
+{#snippet line(item: T, picked: boolean)}
+	{#if row}
+		{@render row({ item, picked, pick: () => pick(item) })}
+	{:else}
+		<button
+			type="button"
+			class="flex min-h-(--row) w-full items-center gap-(--gap) px-(--pad) py-1.5 text-left text-sm
+			       hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none
+			       focus-visible:ring-inset"
+			aria-pressed={multiple ? picked : undefined}
+			onclick={() => pick(item)}
+		>
+			<span class="min-w-0 flex-1">
+				<span class="block truncate font-medium">{label(item)}</span>
+				{#if detail?.(item)}
+					<span class="block truncate text-xs text-muted-foreground">{detail(item)}</span>
+				{/if}
+			</span>
+			{#if multiple && picked}
+				<Icon icon="done" class="text-primary" />
+			{/if}
+		</button>
+	{/if}
+{/snippet}
+
 <div class="flex min-h-0 flex-col {klass}">
-	<div class="shrink-0 border-b border-border p-3">
-		<SearchField value={search} onsearch={(q) => (search = q)} />
+	<div class="shrink-0 border-b border-border px-(--pad) py-(--gap)">
+		<SearchField value={search} onsearch={find} />
 	</div>
 
-	<div class="min-h-0 flex-1 overflow-y-auto">
+	<div class="min-h-0 flex-1 overflow-y-auto" {@attach win.container}>
 		{#if filtered.length === 0}
 			<p class="p-6 text-center text-sm text-muted-foreground">{kit.labels.empty()}</p>
 		{:else}
-			{#each filtered as item (key(item))}
-				{@const picked = selected.has(key(item))}
-				{#if row}
-					{@render row({ item, picked, pick: () => pick(item) })}
-				{:else}
-					<button
-						type="button"
-						class="flex w-full items-center gap-3 border-b border-border px-4 py-2.5 text-left
-						       transition-colors last:border-b-0 hover:bg-muted"
-						aria-pressed={multiple ? picked : undefined}
-						onclick={() => pick(item)}
+			<ul class="relative" style:height={win.active ? `${win.height}px` : undefined}>
+				{#each filtered.slice(win.start, win.end) as item, i (key(item))}
+					<li
+						data-index={win.start + i}
+						{@attach win.item}
+						class="border-b border-border last:border-b-0 {win.active
+							? 'absolute inset-x-0 top-0'
+							: ''}"
+						style:transform={win.active ? `translateY(${win.tops[i]}px)` : undefined}
+						aria-setsize={win.active ? filtered.length : undefined}
+						aria-posinset={win.active ? win.start + i + 1 : undefined}
 					>
-						<span class="min-w-0 flex-1">
-							<span class="block truncate text-sm font-medium">{label(item)}</span>
-							{#if detail?.(item)}
-								<span class="block truncate text-xs text-muted-foreground">{detail(item)}</span>
-							{/if}
-						</span>
-						{#if multiple && picked}
-							<Icon icon="done" class="text-primary" />
-						{/if}
-					</button>
-				{/if}
-			{/each}
+						{@render line(item, selected.has(key(item)))}
+					</li>
+				{/each}
+			</ul>
 		{/if}
 	</div>
 
 	{#if multiple}
-		<div class="flex shrink-0 items-center justify-between gap-2 border-t border-border p-3">
+		<div
+			class="flex shrink-0 items-center justify-between gap-2 border-t border-border px-(--pad) py-(--gap)"
+		>
 			<span class="text-xs tabular-nums text-muted-foreground">
 				{kit.labels.selectedCount({ count: selected.size })}
 			</span>
-			<button
-				type="button"
-				class="h-(--control) rounded-sm bg-primary px-3 text-sm text-primary-foreground
-				       disabled:pointer-events-none disabled:opacity-40"
-				disabled={selected.size === 0}
-				onclick={confirm}
-			>
+			<Button disabled={selected.size === 0} onclick={confirm}>
 				{confirmLabel ?? kit.labels.confirm()}
-			</button>
+			</Button>
 		</div>
 	{/if}
 </div>

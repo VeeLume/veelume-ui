@@ -13,8 +13,12 @@
 	 * therefore stays inline even on a phone, while a wide Segmented wraps
 	 * exactly when the space runs out — no prop to set, no breakpoint to
 	 * keep in sync with the control's real width.
+	 *
+	 * The label names the control and can be clicked in its place, so a `Switch` in
+	 * here needs no `label` of its own. One control to a row.
 	 */
 	import type { Snippet } from 'svelte';
+	import { setFieldContext } from '../form/field.js';
 
 	let {
 		label,
@@ -25,6 +29,18 @@
 		hint?: string;
 		children: Snippet;
 	} = $props();
+
+	const own = $props.id();
+	setFieldContext({
+		id: own,
+		invalid: false,
+		get label() {
+			return label;
+		},
+		get note() {
+			return hint ? `${own}-note` : undefined;
+		}
+	});
 </script>
 
 <div
@@ -34,9 +50,9 @@
 	<!-- min-w is the wrap trigger: the label refuses to shrink below it, so a
 	     control that would crowd it moves to its own line instead. -->
 	<span class="min-w-48 flex-1">
-		<span class="block text-sm font-medium">{label}</span>
+		<label for={own} class="block text-sm font-medium">{label}</label>
 		{#if hint}
-			<span class="block text-xs text-muted-foreground">{hint}</span>
+			<span id="{own}-note" class="block text-xs text-muted-foreground">{hint}</span>
 		{/if}
 	</span>
 	<span class="flex max-w-full shrink-0 flex-wrap items-center gap-y-2">

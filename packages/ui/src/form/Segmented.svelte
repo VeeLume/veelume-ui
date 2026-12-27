@@ -50,7 +50,7 @@
 		: 'min-h-(--control)'} w-fit max-w-full items-stretch gap-0.5 rounded-md border border-border bg-sunk p-0.5 {klass}"
 	role="group"
 	id={field?.id}
-	aria-label={label}
+	aria-label={label ?? field?.label}
 	aria-describedby={field?.note}
 >
 	{#each options as option (option.value)}

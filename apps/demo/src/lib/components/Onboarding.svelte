@@ -92,10 +92,10 @@
 {#snippet featureStep()}
 	<div class="grid gap-3">
 		<Settings.Row label="Loans">
-			<Switch label="Loans" checked={has('loans')} onchange={(v) => toggle('loans', v)} />
+			<Switch checked={has('loans')} onchange={(v) => toggle('loans', v)} />
 		</Settings.Row>
 		<Settings.Row label="Catalog">
-			<Switch label="Catalog" checked={has('catalog')} onchange={(v) => toggle('catalog', v)} />
+			<Switch checked={has('catalog')} onchange={(v) => toggle('catalog', v)} />
 		</Settings.Row>
 	</div>
 {/snippet}

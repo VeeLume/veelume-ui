@@ -38,9 +38,9 @@
 	--success-tint: #d2eee0;
 	--success-text: #00714d;
 	--warning: #f9ad26;
-	--warning-foreground: #26160e;
+	--warning-foreground: #25170d;
 	--warning-tint: #f4e3cd;
-	--warning-text: #954200;
+	--warning-text: #934400;
 	--destructive: #b24037;
 	--destructive-foreground: #ffffff;
 	--destructive-tint: #fdded9;
@@ -53,10 +53,10 @@
 	--hue-glass-foreground: #071f1f;
 	--hue-glass-tint: #cceeed;
 	--hue-glass-text: #006d6e;
-	--hue-wood: #c2562a;
+	--hue-wood: #b95e00;
 	--hue-wood-foreground: #ffffff;
 	--hue-wood-tint: #f9e1d0;
-	--hue-wood-text: #a03317;
+	--hue-wood-text: #934400;
 	--hue-fabric: #8a62c5;
 	--hue-fabric-foreground: #ffffff;
 	--hue-fabric-tint: #e9e1fb;
@@ -95,8 +95,8 @@
 	--success-tint: #0e3929;
 	--success-text: #5ed8a9;
 	--warning: #f5ae39;
-	--warning-foreground: #26160e;
-	--warning-tint: #462715;
+	--warning-foreground: #25170d;
+	--warning-tint: #452813;
 	--warning-text: #eeb154;
 	--destructive: #cd695d;
 	--destructive-foreground: #271513;
@@ -110,9 +110,9 @@
 	--hue-glass-foreground: #071f1f;
 	--hue-glass-tint: #003839;
 	--hue-glass-text: #2ad7d7;
-	--hue-wood: #e38d4f;
-	--hue-wood-foreground: #271511;
-	--hue-wood-tint: #48251d;
+	--hue-wood: #e28d4f;
+	--hue-wood-foreground: #25170d;
+	--hue-wood-tint: #452813;
 	--hue-wood-text: #fba962;
 	--hue-fabric: #b191ea;
 	--hue-fabric-foreground: #1d1727;
@@ -141,7 +141,7 @@
 	--success: #007d59;
 	--success-foreground: #ffffff;
 	--success-text: #00563a;
-	--warning-text: #7c3600;
+	--warning-text: #793800;
 	--destructive: #8d1b17;
 	--destructive-text: #8f1e19;
 	--info: #0071b7;
@@ -149,8 +149,8 @@
 	--hue-glass: #007a7b;
 	--hue-glass-foreground: #ffffff;
 	--hue-glass-text: #005354;
-	--hue-wood: #b84b27;
-	--hue-wood-text: #8f2100;
+	--hue-wood: #ad5500;
+	--hue-wood-text: #793800;
 	--hue-fabric: #8159bc;
 	--hue-fabric-text: #5d3492;
 }
@@ -192,7 +192,7 @@
 	--success-foreground: #ffffff;
 	--success-tint: #d4e9fd;
 	--success-text: #004d82;
-	--warning-text: #7c3600;
+	--warning-text: #793800;
 	--destructive: #882600;
 	--destructive-tint: #fcdfd5;
 	--destructive-text: #892800;
@@ -202,8 +202,8 @@
 	--hue-glass: #007a7b;
 	--hue-glass-foreground: #ffffff;
 	--hue-glass-text: #005354;
-	--hue-wood: #b84b27;
-	--hue-wood-text: #8f2100;
+	--hue-wood: #ad5500;
+	--hue-wood-text: #793800;
 	--hue-fabric: #8159bc;
 	--hue-fabric-text: #5d3492;
 }
@@ -227,6 +227,7 @@
 	--success: #73ecbc;
 	--destructive: #f0877a;
 	--destructive-text: #ffa396;
+	--hue-wood-text: #fca963;
 	--hue-fabric-text: #ccaeff;
 }
 
@@ -274,5 +275,6 @@
 	--info-foreground: #1d1727;
 	--info-tint: #352a48;
 	--info-text: #ccaeff;
+	--hue-wood-text: #fca963;
 	--hue-fabric-text: #ccaeff;
 }
