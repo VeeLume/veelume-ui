@@ -335,7 +335,7 @@ export function createCollection<
 		 * so the replace path must be batch-cheap, not per-record-clever.
 		 */
 		function applyBatch(batch: T[]): void {
-			const adds: T[] = [];
+			let adds: T[] = [];
 			// A cursor source can re-emit a row at a page boundary; within one
 			// batch the first occurrence wins, or a key could be merged in twice.
 			const seen = new Set<string>();
@@ -356,7 +356,19 @@ export function createCollection<
 			}
 			if (strip) {
 				const s = strip;
-				rows = rows.filter((r) => !s.has(String(io.keyOf(r))));
+				if (cmp) rows = rows.filter((r) => !s.has(String(io.keyOf(r))));
+				else {
+					// Without an order nothing says where a changed row belongs, so it
+					// stays where it was: appended, every saved row jumped to the end.
+					const changed = new Map(adds.map((r) => [String(io.keyOf(r)), r]));
+					rows = rows.flatMap((r) => {
+						const key = String(io.keyOf(r));
+						if (!s.has(key)) return [r];
+						const next = changed.get(key);
+						return next === undefined ? [] : [next];
+					});
+					adds = adds.filter((r) => !s.has(String(io.keyOf(r))));
+				}
 			}
 			merge(adds);
 			if (strip || adds.length) liveVersion += 1;

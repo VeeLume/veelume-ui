@@ -9,38 +9,20 @@
  * a resolved tone, so the vocabulary sits below both modules.
  */
 
-import type { StatusTone } from '../theme/types.js';
+import type { Icon, StatusTone, Tone } from '../theme/types.js';
 
-export type { StatusTone };
+export type { StatusTone, Tone };
 
 /** Labels are functions so an app wires its i18n (`m.loan_out()`) directly
  *  and it resolves at render time — stibu hardcoded German labels in the
  *  component, which is the coupling this package exists to forbid. */
-export type StatusStyle = { label: () => string; tone: StatusTone };
+export type StatusStyle = { label: () => string; tone: Tone };
 
 export type StatusMap<S extends string = string> = Partial<Record<S, StatusStyle>>;
 
-/**
- * The tone classes, one source so `StatusBadge`, `Surface.List`'s badge
- * slot and a toned `Segmented` option cannot drift. All five are tokens —
- * `warning` and `success` via the pairs the kit's own `styles.css` maps (the
- * shadcn convention has neither; the fleet's amber and green are the
- * fallbacks there). Warning was hardcoded `amber-*` until Starlume, whose
- * brand IS amber, showed that a warning badge then reads as an accent badge.
- * Success arrived with stibu's participant status (accepted = green): a
- * "yes" beside a "pending" and a "no" has no honest tone among the other
- * four — primary says "ours", not "good".
- */
-export const statusToneClass: Record<StatusTone, string> = {
-	primary: 'bg-primary/10 text-primary',
-	neutral: 'bg-muted text-muted-foreground',
-	success: 'bg-success/15 text-success',
-	warning: 'bg-warning/15 text-warning',
-	destructive: 'bg-destructive/10 text-destructive'
-};
-
-/** The settled pill geometry, verbatim across all four donors. */
-export const statusBadgeClass = 'shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium';
+/** 20px high, the one pill in the kit: a pill always means a status. */
+export const statusBadgeClass =
+	'inline-flex h-5 shrink-0 items-center rounded-full px-2 text-xs font-medium whitespace-nowrap';
 
 /**
  * Map lookup with the donors' two edge rules baked in: no status → nothing
@@ -50,8 +32,25 @@ export const statusBadgeClass = 'shrink-0 rounded-full px-2 py-0.5 text-[10px] f
 export function resolveStatus(
 	map: StatusMap,
 	status: string | null | undefined
-): { label: string; tone: StatusTone } | null {
+): { label: string; tone: Tone } | null {
 	if (status == null || status === '') return null;
 	const style = map[status];
 	return style ? { label: style.label(), tone: style.tone } : { label: status, tone: 'neutral' };
 }
+
+/** Something to open or take away: a linked record, a person on an order. */
+export type ChipItem = {
+	key: string;
+	label: string;
+	icon?: Icon;
+	/** Where it leads. */
+	href?: string;
+	/** Longer words for the pointer, when the label is short for something. */
+	title?: string;
+};
+
+/**
+ * Which chip takes the keyboard after one is removed: the one that moves into
+ * its place, else the one before it. -1 when none is left.
+ */
+export const nextAfterRemoval = (removed: number, left: number) => Math.min(removed, left - 1);

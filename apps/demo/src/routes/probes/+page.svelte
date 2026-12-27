@@ -161,7 +161,7 @@
 			{#snippet actions()}
 				<button
 					type="button"
-					class="h-9 rounded-md border border-input px-3 text-sm hover:bg-muted"
+					class="h-(--control) rounded-md border border-input px-3 text-sm hover:bg-muted"
 					onclick={hijackNext}>Hijack next save</button
 				>
 			{/snippet}
@@ -179,14 +179,14 @@
 						<label class="block text-xs text-muted-foreground" for="note">note</label>
 						<input
 							id="note"
-							class="mt-1 h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+							class="mt-1 h-(--control) w-full rounded-md border border-input bg-field px-3 text-sm"
 							value={draft || selected.note}
 							oninput={(e) => (draft = e.currentTarget.value)}
 						/>
 						<div class="mt-3 flex gap-2">
 							<button
 								type="button"
-								class="h-9 rounded-md bg-primary px-3 text-sm text-primary-foreground"
+								class="h-(--control) rounded-md bg-primary px-3 text-sm text-primary-foreground"
 								onclick={save}>Save</button
 							>
 						</div>
@@ -206,9 +206,9 @@
 	     the collection's search escalation directly, without the pipeline. -->
 	<section class="rounded-lg border border-border bg-card p-3">
 		<div class="flex flex-wrap items-center gap-2">
-			<h2 class="text-sm font-medium">Paged rig · search escalation</h2>
+			<h2 class="text-sm font-medium">Paged rig with search escalation</h2>
 			<input
-				class="h-9 w-56 rounded-md border border-input bg-background px-3 text-sm"
+				class="h-(--control) w-56 rounded-md border border-input bg-field px-3 text-sm"
 				placeholder="Search paged probes…"
 				bind:value={rigSearch}
 			/>
@@ -223,7 +223,7 @@
 			</div>
 			<button
 				type="button"
-				class="h-9 rounded-md border border-input px-3 text-sm hover:bg-muted"
+				class="h-(--control) rounded-md border border-input px-3 text-sm hover:bg-muted"
 				onclick={() => {
 					paged.evictAll();
 					paged.clearCache();

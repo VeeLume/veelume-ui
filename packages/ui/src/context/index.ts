@@ -18,11 +18,14 @@
  * inside a component and tracked normally.
  */
 
-import { getContext, setContext } from 'svelte';
-import { defaultLabels, type LabelBag } from './labels.js';
+import { forgetSelection } from './selection.js';
+import { getContext, onMount, setContext } from 'svelte';
+import { installKeys } from '../keys/index.js';
+import { createFormat, hourCycleOf, type Format } from '../format/index.js';
+import { englishLabels, germanLabels, labelsFor, type LabelBag } from './labels.js';
 
-export type { LabelBag };
-export { defaultLabels };
+export type { Format, LabelBag };
+export { englishLabels, germanLabels };
 
 export type KitContextInput = {
 	/** Language of the UI text. Defaults to `'en'`. */
@@ -33,7 +36,8 @@ export type KitContextInput = {
 	 * a German user wants German formatting).
 	 */
 	formattingLocale?: () => string;
-	/** Partial override; anything omitted keeps its English default. */
+	/** What the app words differently. Everything else is the kit's own text in
+	 *  the message locale. */
 	labels?: Partial<LabelBag>;
 };
 
@@ -47,89 +51,11 @@ export type KitContext = {
 	 * renders am/pm in a German UI. That exact bug is live in connect-neo.
 	 */
 	readonly hourCycle: 12 | 24;
-	format: {
-		number: (value: number, options?: Intl.NumberFormatOptions) => string;
-		date: (value: Date | number | string, options?: Intl.DateTimeFormatOptions) => string;
-		/**
-		 * "5 minutes ago", in the formatting locale — the unit is picked from
-		 * the distance. Here rather than in a component because it is locale
-		 * work, and an English string baked into a kit component is the rule
-		 * this package exists to enforce.
-		 */
-		relativeTime: (value: Date | number) => string;
-	};
+	/** Values as text, by kind. */
+	readonly format: Format;
 };
 
 const KIT_CONTEXT = Symbol('veelume-ui');
-
-// Intl constructors are expensive and get called per row; option sets are few,
-// so an unbounded cache keyed on locale + options is fine in practice.
-const numberFormats = new Map<string, Intl.NumberFormat>();
-const dateFormats = new Map<string, Intl.DateTimeFormat>();
-
-function numberFormat(locale: string, options?: Intl.NumberFormatOptions): Intl.NumberFormat {
-	const key = `${locale}|${options ? JSON.stringify(options) : ''}`;
-	let f = numberFormats.get(key);
-	if (!f) {
-		f = new Intl.NumberFormat(locale, options);
-		numberFormats.set(key, f);
-	}
-	return f;
-}
-
-function dateFormat(locale: string, options?: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-	const key = `${locale}|${options ? JSON.stringify(options) : ''}`;
-	let f = dateFormats.get(key);
-	if (!f) {
-		f = new Intl.DateTimeFormat(locale, options);
-		dateFormats.set(key, f);
-	}
-	return f;
-}
-
-const relativeFormats = new Map<string, Intl.RelativeTimeFormat>();
-
-/** Largest unit that still yields a whole number ≥ 1 — "2 hours ago" beats
- *  "120 minutes ago", and both beat "7200 seconds ago". */
-const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
-	['year', 31_536_000_000],
-	['month', 2_592_000_000],
-	['week', 604_800_000],
-	['day', 86_400_000],
-	['hour', 3_600_000],
-	['minute', 60_000],
-	['second', 1000]
-];
-
-function relativeTime(locale: string, value: Date | number): string {
-	let f = relativeFormats.get(locale);
-	if (!f) {
-		f = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
-		relativeFormats.set(locale, f);
-	}
-	const ms = (value instanceof Date ? value.getTime() : value) - Date.now();
-	const abs = Math.abs(ms);
-	for (const [unit, size] of RELATIVE_UNITS) {
-		if (abs >= size) return f.format(Math.round(ms / size), unit);
-	}
-	// Under a second. `numeric: 'auto'` turns this into "now" rather than
-	// "in 0 seconds", which is the only reading that is not faintly absurd.
-	return f.format(0, 'second');
-}
-
-/**
- * Ask the runtime what the locale actually prefers rather than hardcoding a
- * region list. `resolvedOptions().hourCycle` is the well-supported route;
- * `Intl.Locale#hourCycles` is not universally available.
- */
-function resolveHourCycle(locale: string): 12 | 24 {
-	try {
-		const hc = dateFormat(locale, { hour: 'numeric' }).resolvedOptions().hourCycle;
-		return hc === 'h11' || hc === 'h12' ? 12 : 24;
-	} catch {
-		return 24;
-	}
-}
 
 /**
  * Build a context without touching Svelte's component tree — for tests, for
@@ -137,10 +63,29 @@ function resolveHourCycle(locale: string): 12 | 24 {
  * {@link setKitContext}.
  */
 export function createKitContext(input: KitContextInput = {}): KitContext {
-	const labels: LabelBag = { ...defaultLabels, ...input.labels };
-
 	const messageLocale = () => input.messageLocale?.() ?? 'en';
 	const formattingLocale = () => input.formattingLocale?.() ?? messageLocale();
+
+	// One merged set per language, kept: components read labels per row.
+	const merged = new Map<LabelBag, LabelBag>();
+	const labels = () => {
+		const own = labelsFor(messageLocale());
+		let set = merged.get(own);
+		if (!set) merged.set(own, (set = { ...own, ...input.labels }));
+		return set;
+	};
+
+	const format = createFormat(
+		{
+			get message() {
+				return messageLocale();
+			},
+			get formatting() {
+				return formattingLocale();
+			}
+		},
+		labels
+	);
 
 	return {
 		get messageLocale() {
@@ -150,19 +95,12 @@ export function createKitContext(input: KitContextInput = {}): KitContext {
 			return formattingLocale();
 		},
 		get labels() {
-			return labels;
+			return labels();
 		},
 		get hourCycle() {
-			return resolveHourCycle(formattingLocale());
+			return hourCycleOf(formattingLocale());
 		},
-		format: {
-			number: (value, options) => numberFormat(formattingLocale(), options).format(value),
-			date: (value, options) =>
-				dateFormat(formattingLocale(), options).format(
-					typeof value === 'string' ? new Date(value) : value
-				),
-			relativeTime: (value) => relativeTime(formattingLocale(), value)
-		}
+		format
 	};
 }
 
@@ -171,7 +109,21 @@ export function createKitContext(input: KitContextInput = {}): KitContext {
  * layout.
  */
 export function setKitContext(input: KitContextInput = {}): KitContext {
+	forgetSelection();
+	installKeys();
 	const ctx = createKitContext(input);
+	// Loaded late: the tooltips are a component, which this file is not.
+	onMount(() => {
+		let end: (() => void) | undefined;
+		let gone = false;
+		void import('../tooltip/install.js').then(({ installTips }) => {
+			if (!gone) end = installTips(ctx);
+		});
+		return () => {
+			gone = true;
+			end?.();
+		};
+	});
 	setContext(KIT_CONTEXT, ctx);
 	return ctx;
 }

@@ -2,66 +2,83 @@
 	/**
 	 * The compact-width bottom bar.
 	 *
-	 * Which items appear is the APP's call, not a truncation the kit performs:
-	 * stibu's rule is "at most five slots, settings always takes the last one",
-	 * and that is a content judgement about what a phone user reaches for — not
-	 * something a component can infer from a nav tree.
+	 * Which items appear is the APP's call, not a truncation this component
+	 * performs: what a phone user reaches for is a content judgement, not
+	 * something to infer from a nav tree. What did not make it goes in `more`:
+	 * the last slot then opens a sheet with it, right above the thumb.
 	 */
-	import { type NavItem, type IconOf } from './types.js';
 	import { page } from '$app/state';
+	import { getKitContext } from '../context/index.js';
+	import ChoiceSheet from '../page/ChoiceSheet.svelte';
+	import type { Choice } from '../page/types.js';
+	import BarSlots, { type BarSlot } from './BarSlots.svelte';
+	import { isLit, type NavIcon, type NavItem } from './types.js';
 
 	let {
 		items,
+		more = [],
+		moreIcon = 'more',
+		onsearch = undefined,
 		activePath = undefined,
 		class: klass = ''
 	}: {
 		items: NavItem[];
+		/** Behind the last slot, called More. It shows the sum of their badges. */
+		more?: NavItem[];
+		moreIcon?: NavIcon;
+		/** First behind More: the field that finds everything. */
+		onsearch?: () => void;
 		activePath?: string;
 		class?: string;
 	} = $props();
 
+	const kit = getKitContext();
 	const pathname = $derived(activePath ?? page.url.pathname);
+	let open = $state(false);
 
-	// Exact-or-child match rather than the rail's longest-prefix: the bar shows a
-	// hand-picked subset, so "closest ancestor" would light up an entry the user
-	// never chose. `owns` extends the claim for hub slots (Finanzen, More) that
-	// stand for destinations not in the bar.
-	const ownsPath = (path: string) => pathname === path || pathname.startsWith(path + '/');
-	const isActive = (item: NavItem) => ownsPath(item.path) || (item.owns ?? []).some(ownsPath);
+	// Every path the item answers for, not the rail's longest match: the bar shows
+	// a hand-picked subset, so "closest ancestor" would light up an entry the user
+	// never chose. `owns` extends the claim for a hub slot (Finanzen) that stands
+	// for destinations not in the bar.
+	const slots = $derived.by(() => {
+		const list: BarSlot[] = items.map((item) => ({
+			key: item.path,
+			label: item.label,
+			icon: item.icon,
+			href: item.path,
+			badge: item.badge?.(),
+			active: isLit(pathname, item)
+		}));
+		if (more.length || onsearch) {
+			list.push({
+				key: ' more',
+				label: kit.labels.more(),
+				icon: moreIcon,
+				badge: more.reduce((sum, item) => sum + (item.badge?.() ?? 0), 0),
+				active: more.some((item) => isLit(pathname, item)),
+				onclick: () => (open = true)
+			});
+		}
+		return list;
+	});
+	const search = $derived<Choice[]>(
+		onsearch
+			? [{ key: ' search', label: kit.labels.searchAll(), icon: 'search', onpick: onsearch }]
+			: []
+	);
+	const choices = $derived<Choice[]>([
+		...search,
+		...more.map((item) => ({
+			key: item.path,
+			label: item.label,
+			icon: item.icon,
+			badge: item.badge?.(),
+			count: item.count?.(),
+			href: item.path,
+			current: isLit(pathname, item)
+		}))
+	]);
 </script>
 
-<!-- The inset padding keeps the bar clear of the gesture handle on Android. -->
-<nav
-	class="flex border-t border-border bg-background {klass}"
-	style="padding-bottom: env(safe-area-inset-bottom)"
->
-	{#each items as item (item.path)}
-		{@const active = isActive(item)}
-		{@const Icon = item.icon as IconOf}
-		{@const count = item.badge?.()}
-		<a
-			href={item.path}
-			class="flex flex-1 flex-col items-center gap-1 py-2 text-xs font-medium transition-colors"
-			class:text-foreground={active}
-			class:text-muted-foreground={!active}
-			aria-current={active ? 'page' : undefined}
-		>
-			<span
-				class="relative flex h-8 w-16 items-center justify-center rounded-full transition-colors"
-				class:bg-accent={active}
-			>
-				{#if item.icon}<Icon size={20} />{/if}
-				{#if count}
-					<span
-						class="absolute -top-0.5 right-3 flex h-4 min-w-4 items-center justify-center
-						       rounded-full bg-destructive px-1 text-[10px] font-semibold
-						       text-destructive-foreground"
-					>
-						{count > 99 ? '99+' : count}
-					</span>
-				{/if}
-			</span>
-			<span>{item.label}</span>
-		</a>
-	{/each}
-</nav>
+<BarSlots {slots} label={kit.labels.sections()} class={klass} />
+<ChoiceSheet {open} title={kit.labels.more()} {choices} onclose={() => (open = false)} />

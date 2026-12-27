@@ -14,7 +14,8 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { createCollection, wakeInvalidation } from '@veelume/ui';
+import { SvelteSet } from 'svelte/reactivity';
+import { createCollection, notify, wakeInvalidation } from '@veelume/ui';
 import type { Loan } from './fixtures/loans.js';
 
 /** What both backends put on the `loans-changed` event. Mirrors `ChangeInfo`,
@@ -107,6 +108,25 @@ export async function returnLoan(id: string): Promise<void> {
 export async function cancelLoan(id: string): Promise<void> {
 	await invoke('loans_cancel', { id, year: currentYear });
 	loans.discard(id);
+}
+
+/** Drafts that are gone from the page and can still be brought back. */
+export const leaving = new SvelteSet<string>();
+
+/** The same deletion once its way back has gone: a draft is small enough not to ask
+ *  first. Until then it is only hidden, by being in `leaving`. */
+export async function dropDraft(loan: Loan): Promise<void> {
+	try {
+		await cancelLoan(loan.id);
+	} catch (e) {
+		notify({
+			level: 'error',
+			title: `The draft for ${loan.title} was not deleted`,
+			body: (e as { message?: string }).message,
+			source: 'Loans'
+		});
+	}
+	leaving.delete(loan.id);
 }
 
 /** 3 — counter-document: closes the original, issues a replacement, returns

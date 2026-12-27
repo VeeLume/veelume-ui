@@ -12,17 +12,17 @@
 	 */
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
-	import type { NavIcon, IconOf } from './types.js';
+	import type { NavIcon } from './types.js';
 	import { peekShellContext } from './context.svelte.js';
 	import { getKitContext } from '../context/index.js';
-	import GearIcon from './GearIcon.svelte';
+	import Icon from '../icon/Icon.svelte';
+	import { ariaKeys, kitKeys } from '../keys/index.js';
 
 	let {
 		name,
 		detail = undefined,
 		href = undefined,
-		settingsHref = '/settings',
-		settingsIcon = undefined,
+		settingsIcon = 'settings',
 		avatar = undefined,
 		showLabels = undefined
 	}: {
@@ -32,8 +32,7 @@
 		detail?: string;
 		/** Where the account block links; display-only when omitted. */
 		href?: string;
-		settingsHref?: string;
-		/** Replaces the built-in gear — pass the app's icon set for consistency. */
+		/** Replaces the kit's icon. */
 		settingsIcon?: NavIcon;
 		/** Replaces the initials circle. Receives the size the slot expects. */
 		avatar?: Snippet<[{ size: number }]>;
@@ -46,10 +45,10 @@
 
 	const labels = $derived(showLabels ?? shell?.showLabels ?? false);
 	const pathname = $derived(shell?.activePath ?? page.url.pathname);
+	const settingsHref = $derived(shell?.settings ?? '/settings');
 	const settingsActive = $derived(
 		pathname === settingsHref || pathname.startsWith(settingsHref + '/')
 	);
-	const SettingsIcon = $derived(settingsIcon as IconOf | undefined);
 
 	// First letter of the first two words — enough to identify, never clever.
 	const initials = $derived(
@@ -79,16 +78,17 @@
 {#snippet cog()}
 	<a
 		href={settingsHref}
-		class="flex size-9 shrink-0 items-center justify-center rounded-full transition-colors"
+		class="flex size-(--control) shrink-0 items-center justify-center rounded-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring"
 		class:bg-accent={settingsActive}
 		class:text-accent-foreground={settingsActive}
 		class:text-muted-foreground={!settingsActive}
-		class:hover:bg-accent={!settingsActive}
+		class:hover:bg-muted={!settingsActive}
 		aria-current={settingsActive ? 'page' : undefined}
 		aria-label={kit.labels.settings()}
-		title={kit.labels.settings()}
+		data-tip={kit.labels.settings()}
+		aria-keyshortcuts={shell ? ariaKeys(kitKeys.settings) : undefined}
 	>
-		{#if SettingsIcon}<SettingsIcon size={20} />{:else}<GearIcon size={20} />{/if}
+		<Icon icon={settingsIcon} size="control" weight={settingsActive ? 'fill' : 'regular'} />
 	</a>
 {/snippet}
 
@@ -97,8 +97,9 @@
 		<svelte:element
 			this={href ? 'a' : 'div'}
 			{href}
-			class="flex min-w-0 flex-1 items-center gap-3 rounded-full px-2 py-1.5 transition-colors"
-			class:hover:bg-accent={href}
+			class="flex min-w-0 flex-1 items-center gap-3 rounded-sm px-2 py-1.5 transition-colors outline-none
+			       focus-visible:ring-2 focus-visible:ring-ring"
+			class:hover:bg-muted={href}
 		>
 			{@render avatarBlock(36)}
 			<span class="min-w-0">
@@ -115,9 +116,12 @@
 		<svelte:element
 			this={href ? 'a' : 'div'}
 			{href}
-			class="flex items-center justify-center rounded-full p-1 transition-colors"
-			class:hover:bg-accent={href}
-			title={name}
+			class="flex items-center justify-center rounded-sm p-1 transition-colors outline-none
+			       focus-visible:ring-2 focus-visible:ring-ring"
+			class:hover:bg-muted={href}
+			role={href ? undefined : 'img'}
+			aria-label={name}
+			data-tip={name}
 		>
 			{@render avatarBlock(32)}
 		</svelte:element>

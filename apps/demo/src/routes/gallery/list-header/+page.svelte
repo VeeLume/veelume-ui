@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { Plus } from 'lucide-svelte';
 	import { Surface } from '@veelume/ui';
 	import Case from '$lib/gallery/Case.svelte';
 	import { descriptor, staticBrowse } from '$lib/gallery/fixtures.svelte';
@@ -29,10 +28,10 @@
 
 	<Case
 		title="with the list's action"
-		note="Tier ① for the list — the one thing you came to it to start. The label collapses below lg so the search field keeps its width, which is why the action wants an icon."
+		note="Tier ① for the list — the one thing you came to it to start. In a narrow list only the icon stays, so the search field keeps its width."
 	>
 		<Surface.Root {descriptor} browse={staticBrowse()}>
-			<Surface.ListHeader action={{ label: 'New record', icon: Plus, onclick: () => {} }} />
+			<Surface.ListHeader action={{ label: 'New record', icon: 'add', onclick: () => {} }} />
 		</Surface.Root>
 	</Case>
 

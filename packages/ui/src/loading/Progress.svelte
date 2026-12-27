@@ -42,7 +42,7 @@
 		determinate ? Math.max(0, Math.min(100, (value! / (max || 1)) * 100)) : undefined
 	);
 	const readout = $derived(
-		detail ?? (pct !== undefined ? kit.format.number(Math.round(pct)) + '%' : undefined)
+		detail ?? (pct !== undefined ? kit.format.percent(pct / 100) : undefined)
 	);
 </script>
 
@@ -56,6 +56,7 @@
 		</div>
 	{/if}
 	<div
+		data-track
 		class="h-1.5 overflow-hidden rounded-full bg-muted"
 		role="progressbar"
 		aria-label={label ?? kit.labels.loading()}
@@ -70,7 +71,7 @@
 			     reason: the consumer's Tailwind build cannot be relied on for
 			     custom keyframes (the kit arrives via symlink), while component
 			     CSS compiles wherever the component does. -->
-			<div class="vk-sweep h-full w-1/3 rounded-full bg-primary"></div>
+			<div class="vk-sweep relative h-full w-1/3 rounded-full bg-primary"></div>
 		{/if}
 	</div>
 </div>

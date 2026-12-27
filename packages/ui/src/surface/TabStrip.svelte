@@ -25,6 +25,8 @@
 	 */
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { getKitContext } from '../context/index.js';
+	import Icon from '../icon/Icon.svelte';
+	import { breakpoints } from '../theme/breakpoints.svelte.js';
 	import { getSurfaceContext } from './context.js';
 	import Tab from './Tab.svelte';
 	import type { Workset } from './workset.svelte.js';
@@ -149,102 +151,104 @@
 </script>
 
 {#if workset.tabs.length > 0}
-	<!-- `tabindex={-1}` on the list itself: the ROVING tabindex lives on the
-	     tabs, so the container must be focusable-by-script yet skipped by Tab —
-	     which is also what satisfies `tablist`'s focus contract. -->
-	<div
-		bind:this={strip}
-		class="-mb-px flex items-end gap-1 overflow-x-auto {klass}"
-		role="tablist"
-		tabindex={-1}
-		{onkeydown}
-	>
-		{#if onback}
+	<div class="-mb-px flex items-end {klass}">
+		{#if onback && !(s.beside ?? breakpoints.isSplit)}
 			<button
 				type="button"
-				class="mr-1 mb-1 grid size-9 shrink-0 place-items-center rounded-md border
-				       border-input md:hidden"
+				class="mr-1 mb-1 grid size-(--control) shrink-0 place-items-center rounded-md border
+				       border-input"
 				aria-label={kit.labels.back()}
 				onclick={onback}
 			>
-				←
+				<Icon icon="back" />
 			</button>
 		{/if}
-		{#each workset.tabs as t (t.key)}
-			{@const isActive = t.key === activeKey}
-			<!-- `activate`, not a dblclick: activating the previewed tab again pins
+		<!-- `tabindex={-1}` on the list itself: the ROVING tabindex lives on the
+		     tabs, so the container must be focusable-by-script yet skipped by Tab —
+		     which is also what satisfies `tablist`'s focus contract. -->
+		<div
+			bind:this={strip}
+			class="flex min-w-0 flex-1 items-end gap-1 overflow-x-auto"
+			role="tablist"
+			tabindex={-1}
+			{onkeydown}
+		>
+			{#each workset.tabs as t (t.key)}
+				{@const isActive = t.key === activeKey}
+				<!-- `activate`, not a dblclick: activating the previewed tab again pins
 			     it, and that gesture survives the re-render the first activation
 			     causes. See `createWorkset.activate`. -->
-			<Tab
-				active={isActive}
-				muted={!t.pinned}
-				tabKey={t.key}
-				focusable={isActive}
-				title={t.pinned ? label(t.key) : `${label(t.key)} — ${kit.labels.tabPreviewHint()}`}
-				onclick={() => {
-					workset.activate(t.key);
-					onactivate(t.key);
-				}}
-				onauxclick={(e) => {
-					// Middle click closes, as in every browser since tabs existed.
-					if (e.button === 1) {
-						e.preventDefault();
-						close(t.key);
-					}
-				}}
-				onmousedown={(e) => {
-					// Without this the middle button starts autoscroll, which leaves
-					// the page in scroll mode after the tab is gone.
-					if (e.button === 1) e.preventDefault();
-				}}
-			>
-				{label(t.key)}
-				{#snippet actions()}
-					<!-- The controls inside a tab are OUT of the tab order (`-1`):
+				<Tab
+					active={isActive}
+					muted={!t.pinned}
+					tabKey={t.key}
+					focusable={isActive}
+					title={t.pinned ? label(t.key) : kit.labels.tabPreviewHint({ title: label(t.key) })}
+					onclick={() => {
+						workset.activate(t.key);
+						onactivate(t.key);
+					}}
+					onauxclick={(e) => {
+						// Middle click closes, as in every browser since tabs existed.
+						if (e.button === 1) {
+							e.preventDefault();
+							close(t.key);
+						}
+					}}
+					onmousedown={(e) => {
+						// Without this the middle button starts autoscroll, which leaves
+						// the page in scroll mode after the tab is gone.
+						if (e.button === 1) e.preventDefault();
+					}}
+				>
+					{label(t.key)}
+					{#snippet actions()}
+						<!-- The controls inside a tab are OUT of the tab order (`-1`):
 					     browser tabs behave the same way, and Delete on the focused
 					     tab is the keyboard path to closing. Otherwise every tab would
 					     cost three Tab presses to walk past. -->
-					{#if onbelow}
-						<!-- ⚑ Revealed on hover, or kept on the ACTIVE tab. A control
+						{#if onbelow}
+							<!-- ⚑ Revealed on hover, or kept on the ACTIVE tab. A control
 						     repeated on every tab reads as noise the moment there are
 						     more than three, and splitting is a deliberate act rather
 						     than a per-tab affordance. Browser tabs treat their close
 						     button the same way. Opacity at a fixed size, never width,
 						     so revealing it cannot reflow the strip under the pointer. -->
-						<button
-							type="button"
-							tabindex="-1"
-							class="grid size-5 place-items-center rounded-sm text-xs text-muted-foreground
+							<button
+								type="button"
+								tabindex="-1"
+								class="grid size-5 place-items-center rounded-sm text-xs text-muted-foreground
 							       transition-opacity hover:bg-muted hover:text-foreground
 							       group-hover:pointer-events-auto group-hover:opacity-100
 							       {isActive ? 'opacity-100' : 'pointer-events-none opacity-0'}"
-							aria-label={kit.labels.tabOpenBelow()}
-							title={kit.labels.tabOpenBelow()}
-							onclick={() => onbelow(t.key)}
-						>
-							⊟
-						</button>
-					{/if}
-					<button
-						type="button"
-						tabindex="-1"
-						class="mr-1 grid size-5 place-items-center rounded-sm text-xs
+								aria-label={kit.labels.tabOpenBelow()}
+								data-tip={kit.labels.tabOpenBelow()}
+								onclick={() => onbelow(t.key)}
+							>
+								⊟
+							</button>
+						{/if}
+						<button
+							type="button"
+							tabindex="-1"
+							class="mr-1 grid size-5 place-items-center rounded-sm text-xs
 						       text-muted-foreground hover:bg-muted hover:text-foreground"
-						aria-label={kit.labels.tabClose()}
-						onclick={() => close(t.key)}
-					>
-						✕
-					</button>
-				{/snippet}
-			</Tab>
-		{/each}
-		{#if trailing}
-			<!-- `ml-auto` rather than a spacer element: the trailing group sits
+							aria-label={kit.labels.tabClose()}
+							onclick={() => close(t.key)}
+						>
+							✕
+						</button>
+					{/snippet}
+				</Tab>
+			{/each}
+			{#if trailing}
+				<!-- `ml-auto` rather than a spacer element: the trailing group sits
 			     right when there is room and simply follows the tabs when the
 			     strip is already overflowing, instead of being pushed off. -->
-			<div class="ml-auto flex shrink-0 items-end pl-2">
-				{@render trailing()}
-			</div>
-		{/if}
+				<div class="ml-auto flex shrink-0 items-end pl-2">
+					{@render trailing()}
+				</div>
+			{/if}
+		</div>
 	</div>
 {/if}

@@ -28,9 +28,15 @@ export const shelf = createCollection<ShelfEntry, string>({
 
 export type ShelfState = 'owned' | 'want' | 'none';
 
+export type Member = { edition: Edition; state: ShelfState };
+
 export type WorkRow = Row & {
 	author: string;
-	members: { edition: Edition; state: ShelfState }[];
+	members: Member[];
+	/** The editions as rows under the work. Empty on an edition. */
+	editions: WorkRow[];
+	/** The work a row belongs to: itself, for a work. */
+	work: string;
 	ownedCount: number;
 	wantCount: number;
 	total: number;
@@ -70,14 +76,14 @@ export function deriveWorks(src: { editions: Edition[]; shelf: ShelfEntry[] }): 
 		const wantCount = members.filter((m) => m.state === 'want').length;
 		const first = members[0].edition;
 
-		rows.push({
+		const row: WorkRow = {
 			// Stable across refetches: derived from the group's identity, not from
 			// array position. A key that shifts detaches expansion state from its row.
 			key: workId,
 			title: first.work_title,
 			subtitle: first.author,
-			trailing: `${ownedCount}/${members.length}`,
-			badge: wantCount ? '♡' : undefined,
+			trailing: ownedCount ? `${ownedCount} of ${members.length} owned` : undefined,
+			badge: wantCount ? { label: 'Wanted', tone: 'info' } : undefined,
 			author: first.author,
 			members,
 			ownedCount,
@@ -86,11 +92,39 @@ export function deriveWorks(src: { editions: Edition[]; shelf: ShelfEntry[] }): 
 			firstYear: first.year,
 			pages: first.pages,
 			cheapestCents: Math.min(...members.map((m) => m.edition.price_cents)),
-			rating: Math.max(...members.map((m) => m.edition.rating))
-		});
+			rating: Math.max(...members.map((m) => m.edition.rating)),
+			editions: [],
+			work: workId
+		};
+		rows.push({ ...row, editions: members.map((m) => editionRow(row, m)) });
 	}
 	return rows;
 }
+
+/** An edition in the same columns as its work, so the list shows both alike. */
+function editionRow(work: WorkRow, m: Member): WorkRow {
+	return {
+		...work,
+		key: m.edition.id,
+		title: m.edition.format,
+		subtitle: undefined,
+		trailing: undefined,
+		badge: m.state === 'none' ? undefined : SHELF[m.state],
+		members: [m],
+		ownedCount: m.state === 'owned' ? 1 : 0,
+		wantCount: m.state === 'want' ? 1 : 0,
+		total: 1,
+		firstYear: m.edition.year,
+		pages: m.edition.pages,
+		cheapestCents: m.edition.price_cents,
+		rating: m.edition.rating
+	};
+}
+
+const SHELF = {
+	owned: { label: 'Owned', tone: 'success' },
+	want: { label: 'Wanted', tone: 'info' }
+} as const;
 
 /** The overlay's write. Not a collection `save()` — a three-state toggle is not
  *  a record-shaped update; see the fixture's note. */

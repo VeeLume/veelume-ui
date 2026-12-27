@@ -17,8 +17,28 @@
 // ── L2: actions ────────────────────────────────────────────────────────────
 // The three-tier system. The invariant is POSITION: the one forward action sits
 // top-right on every surface, so a user never hunts for it.
-export { Actions, ActionMenu, Bar, Button, DetailHeader } from './actions/index.js';
-export type { Action, ActionIcon, ButtonSize, ButtonVariant } from './actions/index.js';
+// A destructive action says what guards it, a question or an undo, and every part
+// that shows actions sees to it.
+export { Actions, ActionMenu, Bar, Button, ContextMenu } from './actions/index.js';
+export type { Action, ActionIcon, Guard, ButtonSize, ButtonVariant } from './actions/index.js';
+
+// ── L1: keyboard ───────────────────────────────────────────────────────────
+// The app declares its shortcuts once; actions carry them. The kit answers them,
+// shows them beside the action and lists them in the settings.
+export { bindShortcut, defineShortcuts } from './keys/index.js';
+export type { Shortcut } from './keys/index.js';
+
+// ── L2: explanations ───────────────────────────────────────────────────────
+// A tooltip is an attribute (`data-tip`), so it needs no export. This is the card
+// that says how a value came about.
+export { Explain } from './tooltip/index.js';
+export type { ExplainRow } from './tooltip/index.js';
+
+// ── L2: page ───────────────────────────────────────────────────────────────
+// The bar at the top of a page or an open record, and the tabs that switch its
+// views. On a phone the same data becomes the title's list and the bottom bar.
+export { Page, PageBody, PageHeader, ViewTabs } from './page/index.js';
+export type { Choice, Scope as PageScope, ViewItem } from './page/index.js';
 
 // ── L3: app shell ──────────────────────────────────────────────────────────
 // Compound parts on the Surface contract: Root owns the frame decisions
@@ -32,10 +52,17 @@ export {
 	NavRail,
 	BottomNav,
 	getShellContext,
-	activeNavPath,
-	splitBottomNav
+	activeNav,
+	activeNavPath
 } from './shell/index.js';
-export type { NavGroup, NavIcon, NavItem, NavStrategy, ShellContext } from './shell/index.js';
+export type {
+	Found,
+	NavGroup,
+	NavIcon,
+	NavItem,
+	NavStrategy,
+	ShellContext
+} from './shell/index.js';
 
 // ── L2/L3: settings scaffold ───────────────────────────────────────────────
 // The stibu-shaped settings section: categories as data, each category a
@@ -49,26 +76,46 @@ export type { SettingsCategory, SettingsContext } from './settings/index.js';
 // EDITOR", not the same surface. A solo record is this with nothing around it.
 export {
 	RecordForm,
+	EditableRows,
+	LeaveGuard,
+	Field,
+	TextInput,
 	NumberInput,
+	SearchField,
 	DateInput,
 	TimeInput,
+	Checkbox,
 	Switch,
 	Segmented,
 	Select,
+	Combobox,
 	RadioGroup,
 	createRecordForm,
+	joinForms,
 	recordFormActions,
 	sectionsOf
 } from './form/index.js';
-export { formatLocaleNumber, localeSeparators, parseLocaleNumber } from './form/index.js';
+export {
+	formatLocaleNumber,
+	localeSeparators,
+	matchesText,
+	parseLocaleNumber
+} from './form/index.js';
 export type {
+	Checks,
 	FieldKind,
+	FieldMark,
 	FieldSpec,
 	FormSection,
+	LookupSpec,
+	NewRow,
+	RowLine,
 	RecordFormActions,
 	RecordFormIO,
 	RecordFormState,
 	ReferenceSpec,
+	Saveable,
+	Saves,
 	SelectOption
 } from './form/index.js';
 
@@ -88,6 +135,7 @@ export {
 	markAllRead,
 	clearAll,
 	isSticky,
+	offerUndo,
 	activities,
 	setActivities,
 	formatElapsed
@@ -109,29 +157,20 @@ export type {
 export { Compare } from './compare/index.js';
 export type { CompareAttribute } from './compare/index.js';
 
-// ── L2: expand ─────────────────────────────────────────────────────────────
-// The accordion row: one anatomy filled by omission, per-row nesting, and an
-// expansion set that is deliberately NOT browse state — carets are transient
-// exploration, so back must not walk them. Its niche narrowed once the
-// workbench existed: shallow in-place structure (variant leaves, chains,
-// region expanders) and the deep-read case, not "working with several".
-export { Expand, createExpansion } from './expand/index.js';
-export type { Expansion, ExpansionMode, Fact } from './expand/index.js';
-
 // ── L2: wizard ─────────────────────────────────────────────────────────────
 // The step frame, not an overlay — the Picker/PickerDialog split again, so a
 // full-screen host and a dialog host cannot drift. Steps are a REACTIVE prop,
 // which is the whole difference between the two donors: Hearth hardcoded its
 // steps, Starlume splices in a module registry's, and a `$derived` array
 // absorbs that with no registry concept in the kit.
-export { Wizard } from './wizard/index.js';
+export { Wizard, WizardDialog } from './wizard/index.js';
 export type { WizardHeaderProps, WizardStep } from './wizard/index.js';
 
 // ── L2: dialog ─────────────────────────────────────────────────────────────
 // The modal overlay species (Popup is the anchored one): centred, inert
 // background, focus trapped — bits-ui underneath, stibu's geometry on top.
 // ConfirmDialog is the decision gate for the destructive tier.
-export { Dialog, ConfirmDialog } from './dialog/index.js';
+export { Dialog, Sheet, ConfirmDialog } from './dialog/index.js';
 
 // ── L2: picker ─────────────────────────────────────────────────────────────
 // Pick one/many from a collection — stibu's five derivations, on the four
@@ -144,12 +183,45 @@ export { Picker, PickerDialog } from './picker/index.js';
 export { storedValue } from './stored/index.svelte.js';
 export type { StoredValue } from './stored/index.svelte.js';
 
+// ── L1: accessibility ──────────────────────────────────────────────────────
+// What a person needs from every app: contrast, status colours, text size, less
+// motion, and messages that wait. It applies itself; `Settings.Accessibility` is
+// where it is chosen.
+export { access } from './access/index.svelte.js';
+
+// ── L2: files ──────────────────────────────────────────────────────────────
+// Dropped or picked, checked, and refused with a reason. How far they are on
+// their way is the app's to show, with a `Progress` each.
+export { FileDrop } from './files/index.js';
+
 // ── L2: loading ────────────────────────────────────────────────────────────
 // The labelled spinner for boot screens and pane-sized placeholders, and the
 // bar for work whose completion is reportable — `value` absent is the
 // indeterminate state, not a mode. A list that is loading uses Surface.List's
 // own states instead.
 export { Loading, Progress, Placeholder } from './loading/index.js';
+
+// ── L2: states around data ─────────────────────────────────────────────────
+// One part per state, so "nothing yet", "nothing matches" and "failed" never
+// look alike. A state replaces only the part it is about, and what is on screen
+// is never taken away to show loading.
+export {
+	Skeleton,
+	NothingYet,
+	NothingMatches,
+	AllDone,
+	NeedsPermission,
+	Failed,
+	FailedPart,
+	Notice,
+	Strip,
+	OfflineStrip,
+	Age,
+	connection,
+	createWaiting,
+	sampleRows
+} from './state/index.js';
+export type { Failure, NoticeTone } from './state/index.js';
 
 // ── L2: popup ──────────────────────────────────────────────────────────────
 // The anchored-panel base: outside click, Escape, focus return, position
@@ -162,23 +234,75 @@ export { Popup } from './popup/index.js';
 // were this exact split with the map inlined. `Row.badge` accepts the
 // resolved form so windowed lists render it without a component per row.
 export { StatusBadge, resolveStatus } from './badge/index.js';
-export type { StatusMap, StatusStyle, StatusTone } from './badge/index.js';
+export type { StatusMap, StatusStyle, StatusTone, Tone } from './badge/index.js';
+
+// ── L2: tags and chips ─────────────────────────────────────────────────────
+// A shape per job, beside the status pill: a Tag is a plain word about the
+// thing, a Chip is something to press or take away.
+export { Tag, Chip, Chips } from './badge/index.js';
+export type { ChipItem } from './badge/index.js';
+
+// ── L2: cards ──────────────────────────────────────────────────────────────
+// One look for every group on a page, one card that may stand out, and the
+// few rows that stand inside one. `Facts` is what a record says about itself.
+export { Card, LeadCard, FigureCard, Section, ShortList, Facts } from './card/index.js';
+export type { Fact } from './card/index.js';
+
+// ── L2: dashboard ──────────────────────────────────────────────────────────
+// A start page: cards that span the columns and rows of one grid, and that the user
+// can move, resize and take off. The app has the cards and stores the arrangement.
+export { Dashboard, isArrangement } from './dashboard/index.js';
+export type { CardData, CardSize, DashboardCard, PlacedCard } from './dashboard/index.js';
+
+// ── L2: figures and bars ───────────────────────────────────────────────────
+// Numbers that stand out by their size, and small bars beside them. Work that
+// is running is `Progress`; these show how things are.
+export {
+	Figure,
+	Figures,
+	ShareBar,
+	ShareBars,
+	FigureSwitch,
+	StackedBar,
+	RangeBar,
+	RangeAxis,
+	RangeBars,
+	StepProgress
+} from './measure/index.js';
+export type { BarPart, ProgressStep, RangeRow, Scale, ShareRow } from './measure/index.js';
+
+// ── L2: charts ─────────────────────────────────────────────────────────────
+// How something went, and how it compares. The first series is the thing and
+// wears the accent, the others are what it is compared with.
+export {
+	BarChart,
+	LineChart,
+	Sparkline,
+	Distribution,
+	HeatGrid,
+	bucketsOf
+} from './chart/index.js';
+export type { ChartBucket, ChartPoint, ChartSeries } from './chart/index.js';
 
 // ── L2: surface parts ──────────────────────────────────────────────────────
 export {
 	Surface,
+	createExpansion,
 	createSurface,
 	createWorkset,
 	getSurfaceContext,
 	isGroupHeader
 } from './surface/index.js';
-export type { Workset, WorksetTab } from './surface/index.js';
+export type { Expansion, ExpansionMode, Workset, WorksetTab } from './surface/index.js';
+// One column, described once, for aligned rows and for a table.
+export type { Column, ColumnKind } from './table/types.js';
 export type {
 	FacetDef,
 	FacetOption,
 	GroupDef,
 	GroupHeader,
 	ListEntry,
+	ListForm,
 	Row,
 	SortDef,
 	SurfaceBrowse,
@@ -191,6 +315,15 @@ export type {
 // and tone types live beside it in `theme/types.ts` and reach this API through
 // their owning modules' aliases (`ActionIcon`, `NavIcon`, `StatusTone`).
 export { breakpoints } from './theme/breakpoints.svelte.js';
+// The colour generator, for a page that shows or picks a theme. An app's own
+// colours come from the `veelume-theme` command instead, once.
+export { contrast, roles, themeCss, themeTokens } from './theme/palette.js';
+export type { Hue, Roles, Scheme, Seed, Seen, Ships } from './theme/palette.js';
+
+// ── L1: icons ──────────────────────────────────────────────────────────────
+// Named by meaning; every `icon` prop takes such a name or a component.
+export { Icon, iconMeanings } from './icon/index.js';
+export type { IconName, IconWeight } from './icon/index.js';
 
 // ── L1: window ─────────────────────────────────────────────────────────────
 // Render O(viewport), whatever the list holds. Supersedes the reveal: the
@@ -198,7 +331,14 @@ export { breakpoints } from './theme/breakpoints.svelte.js';
 // paid the update tax on every publish — measured at ~1 ms per rendered row
 // per fill during an order switch. Neutral below its threshold.
 export { createWindow } from './window/index.svelte.js';
-export type { ListWindow, ScrollToOptions, WindowOptions } from './window/index.svelte.js';
+export type { ListWindow, WindowOptions } from './window/index.svelte.js';
+
+// ── L1: scrolling ──────────────────────────────────────────────────────────
+// Smoothly or at once, the same way everywhere. `scrollToElement` for something
+// one has; `createScroller` for a box: every part that scrolls takes one as
+// `scroll`, and `{@attach scroll.connect}` makes one of any other box.
+export { createScroller, scrollToElement } from './scroll/index.js';
+export type { ScrollHow, Scroller } from './scroll/index.js';
 
 // ── L1: browse state ───────────────────────────────────────────────────────
 export { createBrowseState } from './browse/index.js';
@@ -242,5 +382,13 @@ export type {
 } from './collection/types.js';
 
 // ── L1: context ────────────────────────────────────────────────────────────
-export { createKitContext, setKitContext, getKitContext, defaultLabels } from './context/index.js';
+export {
+	createKitContext,
+	setKitContext,
+	getKitContext,
+	englishLabels,
+	germanLabels
+} from './context/index.js';
 export type { KitContext, KitContextInput, LabelBag } from './context/index.js';
+// Values by kind (`kit.format.money`, `.age`, …), reached through the context.
+export type { DateKind, DateValue, Format } from './format/index.js';

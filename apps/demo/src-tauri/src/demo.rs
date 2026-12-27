@@ -246,7 +246,7 @@ impl Default for Preferences {
     fn default() -> Self {
         Self {
             id: "me".into(),
-            display_name: "Valerie".into(),
+            display_name: "Ada Fischer".into(),
             default_loan_days: 28,
             fine_per_day_cents: 150,
             preferred_format: "paperback".into(),

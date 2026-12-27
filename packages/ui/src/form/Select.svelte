@@ -19,13 +19,19 @@
 	 * - Keyboard: ↓ ↑ Enter Space open the list from the trigger; in it ↓ ↑
 	 *   Home End move, Enter picks, Escape (Popup's) and Tab close. The
 	 *   current value is marked and is where the keyboard starts.
+	 * - `look="chip"` is the way to add one more at the end of `Chips`: small,
+	 *   with a plus, naming what it adds.
 	 * - Stateless like `Switch`: renders `value`, reports the picked value.
 	 */
 	import { tick } from 'svelte';
-	import { getKitContext } from '../context/index.js';
+	import Icon from '../icon/Icon.svelte';
 	import Popup from '../popup/Popup.svelte';
-	import type { StatusTone } from '../theme/types.js';
+	import { getFieldContext } from './field.js';
+	import { grouped, matching } from './options.js';
+	import OptionList from './OptionList.svelte';
+	import SearchField from './SearchField.svelte';
 	import type { SelectOption } from './types.js';
+	import { scrollToElement } from '../scroll/index.js';
 
 	let {
 		options,
@@ -36,9 +42,10 @@
 		disabled = false,
 		placeholder = '',
 		searchFrom = 12,
+		look = 'field',
 		class: klass = ''
 	}: {
-		options: SelectOption[];
+		options: readonly SelectOption[];
 		value: string;
 		/** Receives the picked option's value. */
 		onchange: (value: string) => void;
@@ -50,10 +57,11 @@
 		placeholder?: string;
 		/** The option count from which the list carries a search field. */
 		searchFrom?: number;
+		look?: 'field' | 'chip';
 		class?: string;
 	} = $props();
 
-	const kit = getKitContext();
+	const field = getFieldContext();
 	const uid = $props.id();
 
 	let open = $state(false);
@@ -65,36 +73,10 @@
 
 	const current = $derived(options.find((o) => o.value === value) ?? null);
 	const searchable = $derived(options.length >= searchFrom);
-	const shown = $derived.by(() => {
-		const q = query.trim().toLowerCase();
-		return q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options;
-	});
-	// Groups in order of first appearance; ungrouped options first.
-	const groups = $derived.by(() => {
-		const out: { name: string; items: { o: SelectOption; i: number }[] }[] = [];
-		shown.forEach((o, i) => {
-			const name = o.group ?? '';
-			let g = out.find((x) => x.name === name);
-			if (!g) {
-				g = { name, items: [] };
-				if (name) out.push(g);
-				else out.unshift(g);
-			}
-			g.items.push({ o, i });
-		});
-		return out;
-	});
-	const optionId = (i: number) => `${uid}-o${i}`;
-	// Figures line up in columns: once one option has them, every option
-	// keeps their slots.
-	const figures = $derived(options.some((o) => o.meter !== undefined || o.detail));
-	const meterTone: Record<StatusTone, string> = {
-		primary: 'text-primary',
-		neutral: 'text-muted-foreground',
-		success: 'text-success',
-		warning: 'text-warning',
-		destructive: 'text-destructive'
-	};
+	const groups = $derived(grouped(matching(options, query)));
+	/** In the order they are shown, which the groups decide. */
+	const shown = $derived(groups.flatMap((g) => g.items.map((i) => i.option)));
+	const optionId = (i: number) => `${uid}-list-${i}`;
 
 	async function show() {
 		if (disabled || open) return;
@@ -102,7 +84,7 @@
 		open = true;
 		active = Math.max(
 			0,
-			options.findIndex((o) => o.value === value)
+			shown.findIndex((o) => o.value === value)
 		);
 		await tick();
 		focusWhenShown();
@@ -138,7 +120,8 @@
 	}
 	async function scrollToActive() {
 		await tick();
-		listEl?.querySelector(`#${CSS.escape(optionId(active))}`)?.scrollIntoView({ block: 'nearest' });
+		const option = listEl?.querySelector(`#${CSS.escape(optionId(active))}`);
+		if (option) scrollToElement(option, { move: 'jump' });
 	}
 	function move(to: number) {
 		if (!shown.length) return;
@@ -180,129 +163,71 @@
 	<button
 		bind:this={trigger}
 		type="button"
-		{id}
+		id={id ?? field?.id}
 		{disabled}
+		data-invalid={field?.invalid || undefined}
+		aria-describedby={field?.note}
+		data-open={open || undefined}
 		aria-haspopup="listbox"
 		aria-expanded={open}
 		aria-controls={open ? `${uid}-list` : undefined}
 		aria-label={label ? `${label}: ${current?.label ?? placeholder}` : undefined}
-		class="inline-flex h-9 max-w-full min-w-28 items-center justify-between gap-3 rounded-md border
-		       bg-background pr-2.5 pl-3 text-sm transition-colors
-		       focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none
-		       disabled:cursor-default disabled:opacity-50 {open
-			? 'border-primary'
-			: 'border-input hover:border-primary/50'}"
+		class="inline-flex w-full max-w-full items-center text-sm transition-colors
+		       {look === 'chip'
+			? `vk-chip h-(--chip) gap-1.5 rounded-sm border bg-card pr-2.5 pl-2 text-muted-foreground hover:bg-muted hover:text-foreground ${open ? 'border-primary' : 'border-outline'}`
+			: 'vk-field h-(--control) min-w-28 justify-between gap-3 pr-2.5 pl-3'}
+		       focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none
+		       disabled:cursor-default {look === 'chip' ? 'disabled:opacity-50' : ''}"
 		onclick={() => (open ? close() : show())}
 		onkeydown={onTriggerKey}
 	>
+		{#if look === 'chip'}<Icon icon="add" />{/if}
 		<span class="truncate" class:text-muted-foreground={!current}
 			>{current?.label ?? placeholder}</span
 		>
-		<svg
-			viewBox="0 0 10 6"
-			aria-hidden="true"
-			class="h-1.5 w-2.5 shrink-0 transition-transform {open
-				? 'rotate-180 text-primary'
-				: 'text-muted-foreground'}"
-		>
-			<path
-				d="M1 1l4 4 4-4"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="1.5"
-				stroke-linecap="round"
-				stroke-linejoin="round"
+		{#if look === 'field'}
+			<Icon
+				icon="expand"
+				class="transition-transform {open ? 'rotate-180 text-primary' : 'text-muted-foreground'}"
 			/>
-		</svg>
+		{/if}
 	</button>
 	<Popup
 		{open}
 		onclose={() => close()}
 		label={label ?? current?.label}
-		offset={6}
-		class="min-w-48 {figures ? 'max-w-96' : 'max-w-80'} p-1"
+		class="w-max max-w-96 min-w-48 p-1"
 	>
 		{#if searchable}
-			<input
-				bind:this={searchEl}
-				bind:value={query}
-				type="search"
-				role="combobox"
-				aria-expanded="true"
-				aria-controls="{uid}-list"
-				aria-activedescendant={shown[active] ? optionId(active) : undefined}
-				placeholder={kit.labels.search()}
-				autocomplete="off"
-				oninput={() => (active = 0)}
-				class="sticky top-0 z-10 mb-1 h-8 w-full rounded-md border border-input bg-background px-2.5 text-sm
-				       focus:border-primary focus:outline-none"
-				onkeydown={onListKey}
-			/>
+			<!-- On the panel's own ground and over its padding, so options pass under
+			     it unseen instead of showing around the field. -->
+			<div class="sticky -top-1 z-10 -m-1 mb-0 bg-popover p-1 pb-1.5">
+				<SearchField
+					bind:element={searchEl}
+					value={query}
+					role="combobox"
+					aria-expanded={true}
+					aria-controls="{uid}-list"
+					aria-activedescendant={shown[active] ? optionId(active) : undefined}
+					onsearch={(q) => {
+						query = q;
+						active = 0;
+					}}
+					onkeydown={onListKey}
+				/>
+			</div>
 		{/if}
-		<div
-			bind:this={listEl}
+		<!-- Without a search field the keys arrive at the list itself. -->
+		<OptionList
+			bind:element={listEl}
 			id="{uid}-list"
-			role="listbox"
-			tabindex={searchable ? undefined : -1}
-			aria-label={label}
-			aria-activedescendant={!searchable && shown[active] ? optionId(active) : undefined}
-			class="flex flex-col focus:outline-none"
+			{groups}
+			{value}
+			{active}
+			{label}
 			onkeydown={searchable ? undefined : onListKey}
-		>
-			{#each groups as g, gi (g.name)}
-				<div
-					role="group"
-					aria-label={g.name || undefined}
-					class="flex flex-col gap-px {gi ? 'mt-1 border-t border-border pt-1' : ''}"
-				>
-					{#if g.name}
-						<span
-							class="px-2 pt-1 pb-0.5 text-xs font-medium tracking-wider text-muted-foreground uppercase"
-							>{g.name}</span
-						>
-					{/if}
-					{#each g.items as { o, i } (o.value)}
-						{@const cur = o.value === value}
-						<!-- svelte-ignore a11y_click_events_have_key_events -->
-						<div
-							id={optionId(i)}
-							role="option"
-							tabindex="-1"
-							aria-selected={cur}
-							class="flex cursor-pointer items-center justify-between gap-4 rounded-md px-2 py-1.5 text-sm
-							       {cur
-								? 'bg-primary/15 font-semibold text-foreground'
-								: 'text-muted-foreground hover:bg-accent hover:text-foreground'}
-							       {i === active && !cur ? 'bg-accent text-foreground' : ''}
-							       {i === active && cur ? 'bg-primary/20' : ''}"
-							onclick={() => pick(o)}
-							onmousemove={() => (active = i)}
-						>
-							<span class="min-w-0 flex-1 truncate">{o.label}</span>
-							{#if figures}
-								<span class="flex shrink-0 items-center gap-2">
-									<span
-										aria-hidden="true"
-										class="h-1 w-10 overflow-hidden rounded-full {o.meter === undefined
-											? ''
-											: `bg-muted ${meterTone[o.tone ?? 'primary']}`}"
-										>{#if o.meter !== undefined}<span
-												class="block h-full rounded-full bg-current"
-												style:width="{Math.max(0, Math.min(1, o.meter)) * 100}%"
-											></span>{/if}</span
-									>
-									<span class="w-9 text-right font-mono text-xs tabular-nums">{o.detail ?? ''}</span
-									>
-									<span aria-hidden="true" class="w-3 text-primary">{cur ? '✓' : ''}</span>
-								</span>
-							{:else if cur}<span aria-hidden="true" class="text-primary">✓</span>{/if}
-						</div>
-					{/each}
-				</div>
-			{/each}
-			{#if !shown.length}
-				<p class="px-2 py-1.5 text-sm text-muted-foreground">{kit.labels.empty()}</p>
-			{/if}
-		</div>
+			onpick={pick}
+			onactive={(i) => (active = i)}
+		/>
 	</Popup>
 </span>

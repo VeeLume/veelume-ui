@@ -10,18 +10,17 @@
 	 * the footer entirely — it is only a snippet.
 	 */
 	import { page } from '$app/state';
-	import { railRowClass, type NavIcon, type IconOf } from './types.js';
+	import { railRowClass, type NavIcon } from './types.js';
 	import { peekShellContext } from './context.svelte.js';
 	import { getKitContext } from '../context/index.js';
-	import GearIcon from './GearIcon.svelte';
+	import Icon from '../icon/Icon.svelte';
+	import { ariaKeys, kitKeys } from '../keys/index.js';
 
 	let {
-		href = '/settings',
-		icon = undefined,
+		icon = 'settings',
 		showLabels = undefined
 	}: {
-		href?: string;
-		/** Replaces the built-in gear — pass the app's icon set for consistency. */
+		/** Replaces the kit's icon. */
 		icon?: NavIcon;
 		/** Defaults to the shell's decision; standalone usage (gallery, a bare
 		 *  `NavRail`) passes it explicitly. */
@@ -33,23 +32,25 @@
 
 	const labels = $derived(showLabels ?? shell?.showLabels ?? false);
 	const pathname = $derived(shell?.activePath ?? page.url.pathname);
+	const href = $derived(shell?.settings ?? '/settings');
 	const active = $derived(pathname === href || pathname.startsWith(href + '/'));
-	const Icon = $derived(icon as IconOf | undefined);
 </script>
 
 <a
 	{href}
-	class={railRowClass}
+	aria-keyshortcuts={shell ? ariaKeys(kitKeys.settings) : undefined}
+	class="{railRowClass} outline-none focus-visible:ring-2 focus-visible:ring-ring"
 	class:w-full={labels}
 	class:justify-center={!labels}
 	class:bg-accent={active}
 	class:text-accent-foreground={active}
 	class:text-muted-foreground={!active}
-	class:hover:bg-accent={!active}
-	style="height: var(--density-target)"
+	class:hover:bg-muted={!active}
+	style="height: var(--control)"
 	aria-current={active ? 'page' : undefined}
-	title={!labels ? kit.labels.settings() : undefined}
+	aria-label={!labels ? kit.labels.settings() : undefined}
+	data-tip={!labels ? kit.labels.settings() : undefined}
 >
-	{#if Icon}<Icon size={20} class="shrink-0" />{:else}<GearIcon size={20} class="shrink-0" />{/if}
+	<Icon {icon} size="control" weight={active ? 'fill' : 'regular'} />
 	{#if labels}<span class="truncate">{kit.labels.settings()}</span>{/if}
 </a>

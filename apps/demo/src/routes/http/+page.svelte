@@ -48,7 +48,7 @@
 			records.map((l) => ({
 				key: l.id,
 				title: l.title,
-				subtitle: `${l.borrower || '—'} · ${l.due_on}`,
+				subtitle: l.borrower ? `${l.borrower} until ${l.due_on}` : `Until ${l.due_on}`,
 				trailing: l.fine_cents
 					? kit.format.number(l.fine_cents / 100, { style: 'currency', currency: 'EUR' })
 					: undefined,
@@ -99,7 +99,7 @@
 
 <div class="flex h-full min-h-0 flex-col gap-3 p-4">
 	<header class="flex flex-wrap items-center gap-2">
-		<h1 class="text-lg font-semibold">Loans · HTTP + SSE</h1>
+		<h1 class="text-lg font-semibold">Loans over HTTP and SSE</h1>
 		<a class="text-sm underline underline-offset-2" href="/loans">same surface over Tauri IPC</a>
 		<code class="rounded bg-muted px-1 text-xs">{API}</code>
 	</header>
@@ -120,14 +120,14 @@
 		</div>
 		<button
 			type="button"
-			class="h-9 rounded-md border border-input px-3 text-sm hover:bg-muted"
+			class="h-(--control) rounded-md border border-input px-3 text-sm hover:bg-muted"
 			onclick={() => act('Reset', () => resetLoansHttp())}>Reset data</button
 		>
 		<!-- The reconnect probe. Severing the stream is the only way to watch the
 		     contract that says a reconnect must re-invalidate. -->
 		<button
 			type="button"
-			class="h-9 rounded-md border border-input px-3 text-sm hover:bg-muted"
+			class="h-(--control) rounded-md border border-input px-3 text-sm hover:bg-muted"
 			onclick={() => act('Drop streams', () => dropStreams())}>Drop streams</button
 		>
 		{#if message}
@@ -138,10 +138,12 @@
 	<Surface.Root {descriptor} {browse} {selected} class="min-h-0 flex-1">
 		<Surface.List
 			status={httpLoans.status}
+			error={httpLoans.error}
 			fetching={httpLoans.status === 'loading' || httpLoans.status === 'refreshing'}
 			hasMore={httpLoans.hasMore}
 			onloadmore={() => httpLoans.loadMore()}
 			updatedAt={httpLoans.updatedAt}
+			staleAfter={60 * 60_000}
 			onrefresh={() => httpLoans.refresh()}
 			action={{ label: 'New loan', onclick: () => act('Create', createLoanHttp) }}
 			onselect={(r) => (selected = r.key)}

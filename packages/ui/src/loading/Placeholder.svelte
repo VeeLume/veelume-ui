@@ -3,8 +3,8 @@
 	 * The "nothing selected yet" state — a centred, quiet line telling you what
 	 * to do next.
 	 *
-	 * Distinct from `Surface.List`'s empty state, which says *this list found
-	 * nothing*; this says *you have not chosen anything*. The first is a result,
+	 * Distinct from `NothingYet` and `NothingMatches`, which say that there is
+	 * nothing; this says *you have not chosen anything*. The first is a result,
 	 * the second is an invitation, and rendering them identically is how an
 	 * empty search starts looking like a broken app.
 	 *

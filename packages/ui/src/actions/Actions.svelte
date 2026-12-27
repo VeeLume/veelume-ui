@@ -7,13 +7,24 @@
 	 * they sit. That is the entire point: stibu's user could not find the forward
 	 * action until every screen put it in the same place.
 	 *
-	 * The overflow renders only when non-empty, so a `⋮` never opens onto nothing.
+	 * On a phone the main action keeps its words, since a lone check mark does not
+	 * say what it does. The others shrink to their icons, and where even that leaves
+	 * the title of the bar no room they go behind the More button.
+	 *
+	 * The overflow renders only when non-empty, so a More button never opens onto
+	 * nothing. While they are on screen the actions answer their shortcuts, and the
+	 * palette finds them.
 	 */
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import Button from './Button.svelte';
 	import ActionMenu from './ActionMenu.svelte';
+	import Guarded from './Guarded.svelte';
 	import Spinner from './Spinner.svelte';
-	import type { Action, IconOf } from './types.js';
+	import Icon from '../icon/Icon.svelte';
+	import { offerActions } from '../palette/offers.js';
+	import { breakpoints } from '../theme/breakpoints.svelte.js';
+	import { givesWay, mostFor, peekActionRoom } from './room.js';
+	import type { Action } from './types.js';
 
 	let {
 		primary = undefined,
@@ -24,61 +35,88 @@
 	}: {
 		/** At most one. If a screen wants two, one of them is not the forward action. */
 		primary?: Action;
-		secondary?: Action[];
-		overflow?: Action[];
+		secondary?: readonly Action[];
+		overflow?: readonly Action[];
 		/** Non-action chrome that belongs in the cluster — a view toggle, a hint. */
 		leading?: Snippet;
 		class?: string;
 	} = $props();
+
+	/** Below it the labels collapse: Tailwind's `sm`. */
+	const PHONE = 640;
+	/** A lone icon, at its largest. */
+	const ICON = $derived(40 * breakpoints.scale);
+	const room = peekActionRoom();
+	const left = $derived(breakpoints.width < PHONE ? room?.() : undefined);
+	let primaryWidth = $state(0);
+	const folded = $derived(
+		!!primary &&
+			left !== undefined &&
+			givesWay(
+				left,
+				primaryWidth,
+				// One without an icon keeps its words, at about 8 px a letter.
+				secondary.map((a) => (a.icon ? ICON : a.label.length * 8 * breakpoints.scale + 24)),
+				overflow.length ? ICON : 0
+			)
+	);
+	const beside = $derived(folded ? [] : secondary);
+	const behind = $derived(folded ? [...secondary, ...overflow] : overflow);
+	const most = $derived(
+		left === undefined ? undefined : mostFor(left, overflow.length || secondary.length ? ICON : 0)
+	);
+
+	let guarded = $state<Guarded>();
+	let element = $state<HTMLElement | null>(null);
+
+	onMount(() =>
+		offerActions({
+			actions: () => [...(primary ? [primary] : []), ...secondary, ...overflow],
+			run: (a) => guarded?.run(a),
+			at: () => element
+		})
+	);
 </script>
 
-<div class="flex shrink-0 items-center gap-2 {klass}">
+{#snippet button(action: Action, variant: 'primary' | 'secondary')}
+	<Button
+		{variant}
+		class={variant === 'primary' ? 'max-w-full' : ''}
+		href={action.href}
+		onclick={() => (action.href ? void action.onclick?.() : guarded?.run(action))}
+		disabled={action.disabled || action.busy}
+		title={action.title ?? action.label}
+		shortcut={action.shortcut}
+	>
+		<!-- Busy takes the ICON slot rather than adding a glyph: the button
+		     must not change width when its work starts. An action with no
+		     icon still gets one, which is the honest trade — a moment of
+		     motion beats a dead button with no explanation. -->
+		{#if action.busy}
+			<Spinner />
+		{:else if action.icon}
+			<Icon icon={action.icon} />
+		{/if}
+		<!-- Beside the main action a label collapses on a phone, but only when
+		     an icon is there to carry the button, or it would be EMPTY. -->
+		<span class={variant === 'primary' ? 'min-w-0 truncate' : action.icon ? 'max-sm:sr-only' : ''}
+			>{action.label}</span
+		>
+	</Button>
+{/snippet}
+
+<div bind:this={element} class="flex shrink-0 items-center gap-2 {klass}">
 	{#if leading}{@render leading()}{/if}
-
 	{#if primary}
-		{@const Icon = primary.icon as IconOf}
-		<Button
-			variant="primary"
-			href={primary.href}
-			onclick={primary.onclick}
-			disabled={primary.disabled || primary.busy}
-			title={primary.title ?? primary.label}
+		<div
+			class="flex min-w-0"
+			style:max-width={most === undefined ? undefined : `${most}px`}
+			bind:offsetWidth={primaryWidth}
 		>
-			<!-- Busy takes the ICON slot rather than adding a glyph: the button
-			     must not change width when its work starts. An action with no
-			     icon still gets one, which is the honest trade — a moment of
-			     motion beats a dead button with no explanation. -->
-			{#if primary.busy}
-				<Spinner />
-			{:else if primary.icon}
-				<Icon class="size-4 shrink-0" />
-			{/if}
-			<!-- The label collapses on a phone, where the bar has no room for a
-			     sentence — but only when an icon is there to carry the button.
-			     An action without one keeps its label, or it renders EMPTY. -->
-			<span class:hidden={!!primary.icon} class="sm:inline">{primary.label}</span>
-		</Button>
+			{@render button(primary, 'primary')}
+		</div>
 	{/if}
-
-	{#each secondary as action (action.label)}
-		{@const Icon = action.icon as IconOf}
-		<Button
-			variant="outline"
-			href={action.href}
-			onclick={action.onclick}
-			disabled={action.disabled || action.busy}
-			title={action.title ?? action.label}
-		>
-			{#if action.busy}
-				<Spinner />
-			{:else if action.icon}
-				<Icon class="size-4 shrink-0" />
-			{/if}
-			<span class:hidden={!!action.icon} class="sm:inline">{action.label}</span>
-		</Button>
-	{/each}
-
-	{#if overflow.length}
-		<ActionMenu actions={overflow} />
-	{/if}
+	{#each beside as action (action.label)}{@render button(action, 'secondary')}{/each}
+	{#if behind.length}<ActionMenu actions={behind} />{/if}
 </div>
+<Guarded bind:this={guarded} />

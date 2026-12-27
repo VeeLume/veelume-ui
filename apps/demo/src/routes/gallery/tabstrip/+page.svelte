@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Surface, createWorkset } from '@veelume/ui';
+	import { Facts, PageHeader, Surface, createWorkset } from '@veelume/ui';
 	import Case from '$lib/gallery/Case.svelte';
 	import {
 		descriptor,
@@ -28,6 +28,11 @@
 	for (const r of bigGroupedRows.slice(0, 14)) overflow.pin(r.key);
 
 	const noop = () => {};
+	const about = [
+		{ label: 'Pages', value: '411' },
+		{ label: 'Published', value: '1990' },
+		{ label: 'Lent to', value: undefined }
+	];
 </script>
 
 <div class="grid max-w-3xl gap-6">
@@ -59,6 +64,34 @@
 			<Surface.TabStrip workset={mixed} onactivate={noop} onbelow={noop} />
 			<div class="h-24 rounded-lg rounded-tl-none border border-border bg-card"></div>
 		</Surface.Root>
+	</Case>
+
+	<Case
+		title="With its panes"
+		note="The strip stands on the first pane, and a second one can open below it. Each scrolls by itself."
+		frame={false}
+	>
+		<div class="h-72">
+			<Surface.Root {descriptor} browse={staticBrowse()} selected="b">
+				<Surface.Panes>
+					{#snippet strip()}
+						<Surface.TabStrip workset={mixed} onactivate={noop} onbelow={noop} />
+					{/snippet}
+					<Surface.Pane tabbed>
+						<PageHeader title="Use of Weapons" />
+						<Surface.PaneBody>
+							<Facts facts={about} />
+						</Surface.PaneBody>
+					</Surface.Pane>
+					<Surface.Pane>
+						<PageHeader title="Kindred" />
+						<Surface.PaneBody>
+							<Facts facts={about} />
+						</Surface.PaneBody>
+					</Surface.Pane>
+				</Surface.Panes>
+			</Surface.Root>
+		</div>
 	</Case>
 
 	<Case

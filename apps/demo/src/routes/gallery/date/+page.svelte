@@ -7,10 +7,8 @@
 	 * the DOCUMENT's locale, which is exactly what a native input and an
 	 * unwrapped bits-ui field cannot do.
 	 */
-	import { DateInput, TimeInput, getKitContext } from '@veelume/ui';
+	import { DateInput, TimeInput } from '@veelume/ui';
 	import Case from '$lib/gallery/Case.svelte';
-
-	const kit = getKitContext();
 
 	let date = $state<string | null>('2026-04-05');
 	let time = $state<string | null>('15:30');
@@ -18,42 +16,40 @@
 
 <div class="grid max-w-3xl gap-6 p-4">
 	<div>
-		<h2 class="text-lg font-semibold">DateInput &amp; TimeInput</h2>
+		<h1 class="text-lg font-semibold">Date and time</h1>
 		<p class="text-sm text-muted-foreground">
-			The rulebook's oldest promise: the kit owns date/time inputs, because a native field follows
-			the browser's locale and bits-ui defaults to en-US — the bug live in connect-neo. Here the
-			formatting locale and hourCycle are injected from the kit context and cannot be omitted. Flip
-			the locale switcher above and watch the segments.
+			Typed part by part, or picked from the panel behind the button. Order, clock and the first day
+			of the week follow the region; names follow the language. Change both above to see it.
 		</p>
 	</div>
 
 	<Case
-		title="DateInput"
-		note="Segments follow the formatting locale: de-DE renders 05.04.2026, en-US 4/5/2026, ja-JP year-first. The value boundary stays an ISO string either way — locale is presentation, never data."
+		title="Date"
+		note="The button, or Alt and the down arrow, opens the calendar. Its heading leads to the months and then the years. Today shows today and leaves the picking to you."
 	>
 		<div class="flex flex-wrap items-center gap-4">
 			<DateInput value={date} onchange={(d) => (date = d)} />
 			<span class="text-xs text-muted-foreground">
-				value: <code>{date ?? 'null'}</code> · locale: {kit.formattingLocale}
+				stored as <code>{date ?? 'null'}</code>
 			</span>
 		</div>
 	</Case>
 
 	<Case
-		title="TimeInput"
-		note="hourCycle is derived from the formatting locale: de-DE shows 15:30, en-US 3:30 PM — same value. This is the axis the two-locale design exists for: an English UI with German formatting keeps the 24h clock."
+		title="Time"
+		note="The hour first, then the minute, and OK stores it. A tap on the minutes snaps to five, dragging the hand or typing takes any. A region with am and pm has one ring and a switch, the others two rings."
 	>
 		<div class="flex flex-wrap items-center gap-4">
 			<TimeInput value={time} onchange={(t) => (time = t)} />
 			<span class="text-xs text-muted-foreground">
-				value: <code>{time ?? 'null'}</code> · hourCycle: {kit.hourCycle}h
+				stored as <code>{time ?? 'null'}</code>
 			</span>
 		</div>
 	</Case>
 
 	<Case
 		title="Empty and disabled"
-		note="Unset renders placeholder segments in muted; disabled dims the field. Clearing reports null, never an empty string."
+		note="A part not typed yet is a word, so it follows the language."
 	>
 		<div class="flex flex-wrap items-center gap-4">
 			<DateInput value={null} onchange={() => {}} />

@@ -5,41 +5,38 @@
 	 * is a path-prefix match — which is what makes back/forward and deep links
 	 * work with no state of its own.
 	 *
-	 * The title bar is a `<Bar>`, so it cannot drift from the 56px chrome
-	 * geometry every other bar shares.
+	 * The title bar is a `<Bar>`, so it keeps the height every other bar has.
 	 */
+	import Icon from '../icon/Icon.svelte';
 	import { page } from '$app/state';
 	import Bar from '../actions/Bar.svelte';
 	import { getKitContext } from '../context/index.js';
-	import type { IconOf } from '../theme/types.js';
 	import { getSettingsContext } from './context.js';
+	import { isOpen } from './types.js';
 
 	const kit = getKitContext();
 	const ctx = getSettingsContext();
-
-	const pathname = $derived(page.url.pathname);
 </script>
 
-<div class="flex h-full w-full flex-col bg-background">
+<div class="flex h-full w-full flex-col bg-background" data-region>
 	<Bar class="shrink-0 border-b border-border">
 		<h1 class="text-base font-semibold">{kit.labels.settings()}</h1>
 	</Bar>
 
 	<div class="min-h-0 flex-1 overflow-auto">
 		{#each ctx.categories as category (category.id)}
-			{@const Icon = category.icon as IconOf | undefined}
-			{@const active = pathname === category.path || pathname.startsWith(category.path + '/')}
+			{@const active = isOpen(page.url, category)}
 			<a
 				href={category.path}
-				class="flex items-center gap-3 border-b border-border px-4 py-3 transition-colors hover:bg-accent"
+				class="flex items-center gap-3 border-b border-border px-4 py-3 transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
 				class:bg-accent={active}
 				aria-current={active ? 'page' : undefined}
 			>
-				{#if Icon}
+				{#if category.icon}
 					<span
-						class="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
+						class="flex size-(--control) shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
 					>
-						<Icon size={20} />
+						<Icon icon={category.icon} size="control" />
 					</span>
 				{/if}
 				<span class="min-w-0 flex-1">
@@ -50,18 +47,7 @@
 						</span>
 					{/if}
 				</span>
-				<svg
-					viewBox="0 0 16 16"
-					class="size-4 shrink-0 text-muted-foreground"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.6"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-				>
-					<path d="m6 3 5 5-5 5" />
-				</svg>
+				<Icon icon="open" class="text-muted-foreground" />
 			</a>
 		{/each}
 	</div>

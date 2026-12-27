@@ -2,239 +2,207 @@
 	/**
 	 * Renders a record from a field descriptor list, plus the save affordance.
 	 *
-	 * This is what archetype E actually reuses — connect-neo's own wording is
-	 * "the same EDITOR", not the same surface. A solo record is this component
-	 * with nothing around it; a collection surface is this component in a detail
-	 * pane. Neither needs a second shell.
+	 * This is what archetype E actually reuses: "the same EDITOR", not the same
+	 * surface. A solo record is this component with nothing around it; a
+	 * collection surface is this component in a detail pane.
 	 *
-	 * The save cluster follows the actions rule — top-right, tiers as data —
-	 * in one of two places, and that is the `placement` prop:
+	 * How it saves is the form's own business (`createRecordForm`'s `saves`):
 	 *
-	 *   own   the cluster sits top-right OF THE FORM. For a solo record with
-	 *         nothing around it: there is no other bar to hold it.
-	 *   host  the form renders no cluster; the host puts `recordFormActions(form)`
-	 *         in the bar the record owns (`DetailHeader`, `Settings.Page`).
+	 *   together    one Save for all changes. The cluster stands top-right of the
+	 *               form (`placement="own"`), or the host puts
+	 *               `recordFormActions(form)` in the bar the record owns
+	 *               (`placement="host"`). Yes or no is a checkbox.
+	 *   as-you-go   no Save. Each field says that its value is being stored, was
+	 *               stored, or could not be. Yes or no is a switch.
 	 *
-	 * Either way the status line (saved · error) stays with the fields, where
-	 * the eye returns after the click.
+	 * What is wrong stands at its field, and so does the question when someone
+	 * else changed the same field meanwhile. Only a failure of the whole save
+	 * stands above the fields.
+	 *
+	 * One column, as wide as reading is easy. `half` pairs short fields, `cards`
+	 * puts every section on a card of its own, two across where there is room.
 	 */
-	import { getKitContext } from '../context/index.js';
+	import type { Snippet } from 'svelte';
 	import Actions from '../actions/Actions.svelte';
+	import Spinner from '../actions/Spinner.svelte';
+	import TextButton from '../actions/TextButton.svelte';
 	import type { Action } from '../actions/types.js';
-	import NumberInput from './NumberInput.svelte';
-	import DateInput from './DateInput.svelte';
-	import TimeInput from './TimeInput.svelte';
-	import Switch from './Switch.svelte';
-	import Select from './Select.svelte';
-	import PickerDialog from '../picker/PickerDialog.svelte';
+	import Card from '../card/Card.svelte';
+	import { getKitContext } from '../context/index.js';
+	import Icon from '../icon/Icon.svelte';
+	import Notice from '../state/Notice.svelte';
+	import { causeOf } from '../state/types.js';
 	import { recordFormActions } from './actions.js';
-	import { sectionsOf, type FieldSpec } from './types.js';
+	import Field from './Field.svelte';
+	import FieldControl from './FieldControl.svelte';
+	import FieldQuestion from './FieldQuestion.svelte';
 	import type { RecordForm } from './recordForm.svelte.js';
+	import { isReadonly, sectionsOf, type FieldSpec } from './types.js';
 
 	let {
 		form,
 		fields,
 		placement = 'own',
+		cards = false,
 		secondary = [],
 		overflow = [],
-		class: klass = ''
+		class: klass = '',
+		after
 	}: {
 		form: RecordForm<T>;
 		fields: FieldSpec<T>[];
 		/** Where the save cluster renders — see the component doc. */
 		placement?: 'own' | 'host';
-		/** `own` only: further ② actions beside Cancel — the closing operations. */
+		/** Sections as cards. Not inside a card. */
+		cards?: boolean;
+		/** `own` only: further ② actions beside Discard — the closing operations. */
 		secondary?: Action[];
 		/** `own` only: ③ actions — a delete belongs here, destructive. */
 		overflow?: Action[];
 		class?: string;
+		/** Under a section's fields, by its name: a table that belongs to it. */
+		after?: Snippet<[string]>;
 	} = $props();
 
 	const kit = getKitContext();
+	const uid = $props.id();
 	const sections = $derived(sectionsOf(fields));
 	// Derived, so a swapped `form` prop gets its own cluster.
 	const fa = $derived(recordFormActions(form, kit));
+	let root = $state<HTMLElement | null>(null);
 
-	const divergedFields = $derived(form.error?.kind === 'write-diverged' ? form.error.diverged : []);
+	const failed = $derived.by(() => {
+		const error = form.error;
+		if (!error || error.kind === 'write-diverged') return null;
+		// Said at the fields already.
+		if (error.kind === 'validation' && error.fields && !error.message) return null;
+		return causeOf(error, kit.labels);
+	});
 
-	// The one reference picker open at a time, by field name.
-	let openReference = $state<string | null>(null);
-
-	/** The picked item behind a reference field's stored key, if it is loaded. */
-	function referenced(f: FieldSpec<T>) {
-		const ref = f.reference;
-		const key = form.value[f.name];
-		if (!ref || key == null || key === '') return undefined;
-		return ref.items().find((i) => ref.key(i) === String(key));
+	/** Why this field could not be stored, where it is stored by itself. */
+	function whyNot(name: keyof T & string): string | null {
+		const mark = form.mark(name);
+		if (mark?.state !== 'failed' || form.undecided.includes(name)) return null;
+		const { text, details } = causeOf(mark.error, kit.labels);
+		return [kit.labels.saveFailed(), text ?? details].filter(Boolean).join('. ');
 	}
+
+	// A save that was refused leads to the first field that needs the reader.
+	// Not one from before the form was on screen.
+	// svelte-ignore state_referenced_locally
+	let seen = form.refusals;
+	$effect(() => {
+		const { refusals } = form;
+		if (refusals === seen) return;
+		seen = refusals;
+		queueMicrotask(() => {
+			const at = root?.querySelector<HTMLElement>(
+				'[aria-invalid="true"], [data-invalid], [data-asks]'
+			);
+			const inside = at?.querySelector<HTMLElement>('button, [tabindex="0"]');
+			(inside ?? at)?.focus();
+		});
+	});
 </script>
 
-<div class="grid gap-5 {klass}">
-	{#if placement === 'own'}
+{#snippet stored(state: string | undefined)}
+	{#if state === 'saving'}
+		<span class="inline-flex items-center gap-1"><Spinner />{kit.labels.saving()}</span>
+	{:else if state === 'saved'}
+		<span class="vk-passing inline-flex items-center gap-1 text-success">
+			<Icon icon="done" />{kit.labels.saved()}
+		</span>
+	{/if}
+{/snippet}
+
+{#snippet line(f: FieldSpec<T>)}
+	{@const mark = form.asYouGo ? form.mark(f.name) : undefined}
+	{@const asks = !isReadonly(f, form.value) && form.undecided.includes(f.name)}
+	{@const why = whyNot(f.name)}
+	{#snippet end()}{@render stored(mark?.state)}{/snippet}
+	<Field
+		{end}
+		id="{uid}-{f.name}"
+		label={f.label}
+		hint={f.kind === 'boolean' ? undefined : f.hint}
+		optional={f.optional}
+		error={form.problems[f.name] ?? why}
+		inline={f.kind === 'boolean'}
+		class={f.half ? '' : 'col-span-full'}
+	>
+		{#snippet below()}
+			{#if asks}
+				<div data-asks><FieldQuestion {form} field={f} /></div>
+			{/if}
+			{#if why}
+				<div class="flex gap-3 text-xs">
+					<TextButton onclick={() => form.leave(f.name)}>{kit.labels.retry()}</TextButton>
+					<TextButton onclick={() => form.revert(f.name)}>{kit.labels.discard()}</TextButton>
+				</div>
+			{/if}
+		{/snippet}
+		<FieldControl {form} field={f} {end} />
+	</Field>
+{/snippet}
+
+{#snippet body(section: { name: string; fields: FieldSpec<T>[] })}
+	<div class="@container">
+		<div class="grid grid-cols-1 gap-x-4 gap-y-4 @min-[18rem]:grid-cols-2">
+			{#each section.fields as f (f.name)}{@render line(f)}{/each}
+		</div>
+	</div>
+	{@render after?.(section.name)}
+{/snippet}
+
+<div
+	bind:this={root}
+	class="@container grid w-full content-start gap-5 {cards ? '' : 'max-w-140'} {klass}"
+>
+	{#if placement === 'own' && (!form.asYouGo || secondary.length || overflow.length)}
 		<Actions
-			primary={fa.primary}
-			secondary={[...fa.secondary, ...secondary]}
+			primary={form.asYouGo ? undefined : fa.primary}
+			secondary={form.asYouGo ? secondary : [...fa.secondary, ...secondary]}
 			{overflow}
 			class="justify-end"
 		/>
 	{/if}
 
-	{#if form.saved || (form.error && form.error.kind !== 'write-diverged')}
-		<p
-			class="text-xs"
-			class:text-muted-foreground={form.saved}
-			class:text-destructive={!!form.error}
+	<!-- Announced, since the button that says it may be elsewhere on the page. -->
+	<span class="sr-only" role="status">{form.saved ? kit.labels.saved() : ''}</span>
+
+	{#if form.restored}
+		<Notice actions={[{ label: kit.labels.discard(), onclick: () => form.reset() }]}>
+			{kit.labels.changesRestored()}
+		</Notice>
+	{/if}
+	{#if failed}
+		<Notice
+			tone="destructive"
+			title={kit.labels.saveFailed()}
+			actions={[
+				{ label: kit.labels.retry(), onclick: () => void form.submit(), busy: form.saving }
+			]}
 		>
-			{#if form.saved}✓{:else}{form.error?.message ?? form.error?.kind}{/if}
-		</p>
+			{failed.text ?? failed.details ?? ''}
+		</Notice>
+	{:else if form.undecided.length && !form.asYouGo}
+		<Notice tone="warning">{kit.labels.changedWhileEditing()}</Notice>
 	{/if}
 
-	{#each sections as section (section.name)}
-		<section class="grid gap-3">
-			{#if section.name}
-				<h3 class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-					{section.name}
-				</h3>
-			{/if}
-
-			{#each section.fields as f (f.name)}
-				{@const diverged = divergedFields.includes(f.name)}
-				<div class="grid gap-1">
-					{#if f.kind === 'boolean'}
-						<!-- A boolean is a ROW — label beside the control, not above it.
-						     A lone knob under a floating label reads as unanchored, and
-						     every donor lays toggles out label-first, control-trailing. -->
-						<div class="flex items-center justify-between gap-4">
-							<label class="text-sm" for={f.name}>{f.label}</label>
-							<Switch
-								id={f.name}
-								checked={Boolean(form.value[f.name])}
-								disabled={f.readonly}
-								onchange={(next) => form.set(f.name, next as T[typeof f.name])}
-							/>
-						</div>
-					{:else}
-						<label class="text-xs text-muted-foreground" for={f.name}>{f.label}</label>
-
-						{#if f.kind === 'display'}
-							<p class="text-sm">
-								{f.render ? f.render(form.value as T) : String(form.value[f.name] ?? '—')}
-							</p>
-						{:else if f.kind === 'number'}
-							<NumberInput
-								id={f.name}
-								value={(form.value[f.name] as number | null) ?? null}
-								format={f.format}
-								scale={f.scale ?? 1}
-								disabled={f.readonly}
-								onchange={(n) => form.set(f.name, n as T[typeof f.name])}
-							/>
-						{:else if f.kind === 'date'}
-							<DateInput
-								id={f.name}
-								value={(form.value[f.name] as string | null) ?? null}
-								disabled={f.readonly}
-								onchange={(d) => form.set(f.name, d as T[typeof f.name])}
-							/>
-						{:else if f.kind === 'time'}
-							<TimeInput
-								id={f.name}
-								value={(form.value[f.name] as string | null) ?? null}
-								disabled={f.readonly}
-								onchange={(t) => form.set(f.name, t as T[typeof f.name])}
-							/>
-						{:else if f.kind === 'select'}
-							<Select
-								id={f.name}
-								disabled={f.readonly}
-								options={f.options ?? []}
-								value={String(form.value[f.name] ?? '')}
-								onchange={(v) => form.set(f.name, v as T[typeof f.name])}
-							/>
-						{:else if f.kind === 'reference' && f.reference}
-							{@const ref = f.reference}
-							{@const picked = referenced(f)}
-							{@const stored = form.value[f.name]}
-							<!-- A reference is picked, not typed: the button carries the
-							     picked item's label (or the bare key while its collection
-							     is still loading), the picker does the finding, and clearing
-							     writes null. -->
-							<div class="flex items-center gap-2">
-								<button
-									type="button"
-									id={f.name}
-									disabled={f.readonly}
-									class="flex h-9 min-w-0 flex-1 items-center rounded-md border border-input
-									       bg-background px-3 text-left text-sm disabled:opacity-50"
-									onclick={() => (openReference = f.name)}
-								>
-									<span
-										class="truncate"
-										class:text-muted-foreground={!picked && (stored == null || stored === '')}
-									>
-										{picked
-											? ref.label(picked)
-											: stored == null || stored === ''
-												? (ref.placeholder ?? '—')
-												: String(stored)}
-									</span>
-								</button>
-								{#if !f.readonly && stored != null && stored !== ''}
-									<button
-										type="button"
-										class="inline-flex size-9 shrink-0 items-center justify-center rounded-md
-										       text-muted-foreground hover:bg-muted hover:text-foreground"
-										title={kit.labels.clear()}
-										onclick={() => form.set(f.name, null as T[typeof f.name])}
-									>
-										✕
-									</button>
-								{/if}
-							</div>
-							<PickerDialog
-								open={openReference === f.name}
-								onclose={() => (openReference = null)}
-								title={ref.title ?? f.label}
-								items={ref.items() as unknown[]}
-								key={ref.key}
-								label={ref.label}
-								detail={ref.detail}
-								searchIn={ref.searchIn}
-								onpick={([item]) => form.set(f.name, ref.key(item) as T[typeof f.name])}
-							/>
-						{:else if f.kind === 'textarea'}
-							<textarea
-								id={f.name}
-								disabled={f.readonly}
-								class="h-24 rounded-md border border-input bg-background p-2 text-sm"
-								value={String(form.value[f.name] ?? '')}
-								oninput={(e) => form.set(f.name, e.currentTarget.value as T[typeof f.name])}
-							></textarea>
-						{:else}
-							<!-- `type` picks the phone's keyboard; the value stays a string. -->
-							<input
-								id={f.name}
-								type={f.inputType ?? 'text'}
-								disabled={f.readonly}
-								class="h-9 rounded-md border border-input bg-background px-3 text-sm"
-								value={String(form.value[f.name] ?? '')}
-								oninput={(e) => form.set(f.name, e.currentTarget.value as T[typeof f.name])}
-							/>
-						{/if}
-					{/if}
-
-					{#if diverged}
-						<!-- Field-level, because "someone overwrote your change" is only
-						     actionable if you can see WHICH change. -->
-						<p class="text-xs text-destructive">
-							Overwritten by another writer — now “{String(form.value[f.name] ?? '')}”
-						</p>
-					{/if}
-					{#if f.hint}
-						<p class="text-xs text-muted-foreground">{f.hint}</p>
-					{/if}
-				</div>
+	{#if cards}
+		<div class="grid items-start gap-(--pad) @3xl:grid-cols-2">
+			{#each sections as section (section.name)}
+				<Card title={section.name || undefined}>{@render body(section)}</Card>
 			{/each}
-		</section>
-	{/each}
+		</div>
+	{:else}
+		{#each sections as section (section.name)}
+			<section class="grid gap-3">
+				{#if section.name}
+					<h3 class="text-sm font-semibold">{section.name}</h3>
+				{/if}
+				{@render body(section)}
+			</section>
+		{/each}
+	{/if}
 </div>

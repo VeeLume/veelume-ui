@@ -1,6 +1,8 @@
 <script lang="ts">
 	import {
 		Wizard,
+		WizardDialog,
+		Settings,
 		Switch,
 		Progress,
 		Actions,
@@ -19,6 +21,28 @@
 	let gateOk = $state(false);
 	let extras = $state(false);
 	let busyDemo = $state(false);
+	let inDialog = $state(false);
+	let failing = $state(false);
+	let why = $state<string>();
+	const notedSteps: WizardStep[] = [
+		{
+			id: 'a',
+			title: 'Welcome',
+			note: 'What a step is about stands above its content, in the same place in every step.',
+			step: plain
+		},
+		{ id: 'b', title: 'All set', note: 'The first try to finish fails.', step: plain }
+	];
+	function tryToFinish() {
+		failing = true;
+		setTimeout(() => {
+			failing = false;
+			if (why) {
+				why = undefined;
+				inDialog = false;
+			} else why = 'There is no connection. Try again.';
+		}, 700);
+	}
 
 	const staticSteps: WizardStep[] = [
 		{ id: 'a', title: 'Welcome', step: plain },
@@ -58,14 +82,18 @@
 
 {#snippet gateStep()}
 	<p class="mb-3 text-sm text-muted-foreground">Next is disabled until this is on.</p>
-	<Switch label="I picked something" checked={gateOk} onchange={(v) => (gateOk = v)} />
+	<Settings.Row label="I picked something">
+		<Switch label="I picked something" checked={gateOk} onchange={(v) => (gateOk = v)} />
+	</Settings.Row>
 {/snippet}
 
 {#snippet featureStep()}
 	<p class="mb-3 text-sm text-muted-foreground">
 		Toggling this splices a step in and out — watch the count in the footer.
 	</p>
-	<Switch label="Extras" checked={extras} onchange={(v) => (extras = v)} />
+	<Settings.Row label="Extras">
+		<Switch label="Extras" checked={extras} onchange={(v) => (extras = v)} />
+	</Settings.Row>
 {/snippet}
 
 <div class="grid max-w-3xl gap-6">
@@ -79,6 +107,23 @@
 		prop, so a registry-contributed list is just a
 		<code>$derived</code> array.
 	</p>
+
+	<Case
+		title="in a dialog"
+		note="WizardDialog has one size for all steps, so the buttons stay under the pointer. The focus begins in the step, not on Skip. A finish that fails says why on the last step, and nothing is lost."
+	>
+		<Button variant="secondary" onclick={() => (inDialog = true)}>Set up</Button>
+		<WizardDialog
+			open={inDialog}
+			onclose={() => (inDialog = false)}
+			label="Set up"
+			steps={notedSteps}
+			onfinish={tryToFinish}
+			onskip={() => (inDialog = false)}
+			busy={failing}
+			problem={why}
+		/>
+	</Case>
 
 	<Case
 		title="static steps"

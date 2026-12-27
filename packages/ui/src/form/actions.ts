@@ -1,12 +1,12 @@
 /**
  * The record form's actions as TIERS — so a host can put them where the
  * actions rule says the forward action goes: top-right, in the bar the
- * record owns (`DetailHeader`, `Settings.Page`), not at the foot of the form.
+ * record owns (`PageHeader`, `Settings.Page`), not at the foot of the form.
  *
  *   const fa = recordFormActions(form, kit);
- *   <DetailHeader title={…}>
+ *   <PageHeader title={…}>
  *     {#snippet actions()}<Actions primary={fa.primary} secondary={fa.secondary} />{/snippet}
- *   </DetailHeader>
+ *   </PageHeader>
  *   <RecordForm {form} {fields} placement="host" />
  *
  * Getters, not a snapshot: `dirty` and `saving` are read when the host renders
@@ -16,30 +16,42 @@
 
 import type { LabelBag } from '../context/labels.js';
 import type { Action } from '../actions/types.js';
-import type { RecordForm } from './recordForm.svelte.js';
+import type { Saveable } from './together.js';
 
 export type RecordFormActions = {
-	/** Save — the forward action. Disabled until dirty, busy while saving. */
+	/** Save, saying how many changes are open. Disabled until there is one and
+	 *  while another writer's change waits for a decision, busy while saving,
+	 *  "Saved" once stored. */
 	readonly primary: Action;
-	/** Cancel, only while there is a draft to drop. */
+	/** Discard, only while there is a draft to drop. */
 	readonly secondary: Action[];
 };
 
-export function recordFormActions<T extends Record<string, unknown>>(
-	form: RecordForm<T>,
-	kit: { labels: Pick<LabelBag, 'save' | 'cancel'> }
+/** @param options.save Names what Save does where that is more than saving: "Place order". */
+export function recordFormActions(
+	form: Saveable,
+	kit: { labels: Pick<LabelBag, 'save' | 'saveChanges' | 'saved' | 'discard'> },
+	options: { save?: string } = {}
 ): RecordFormActions {
 	return {
-		get primary() {
+		get primary(): Action {
+			// The answer appears where the click was. Beside the fields it would be
+			// far from the bar a host puts these in.
+			if (form.saved && !form.dirty) {
+				return { label: kit.labels.saved(), icon: 'done', disabled: true };
+			}
+			const { count } = form;
 			return {
-				label: kit.labels.save(),
+				label: options.save ?? (count ? kit.labels.saveChanges({ count }) : kit.labels.save()),
 				onclick: () => void form.submit(),
-				disabled: !form.dirty,
+				disabled: !form.dirty || form.undecided.length > 0,
 				busy: form.saving
 			};
 		},
-		get secondary() {
-			return form.dirty ? [{ label: kit.labels.cancel(), onclick: () => form.reset() }] : [];
+		get secondary(): Action[] {
+			return form.dirty && !form.saving
+				? [{ label: kit.labels.discard(), icon: 'undo', onclick: () => form.reset() }]
+				: [];
 		}
 	};
 }

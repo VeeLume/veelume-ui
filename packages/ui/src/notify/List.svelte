@@ -15,13 +15,15 @@
 	 * Activity rows are not dismissable and never unread: they leave when
 	 * the work does.
 	 */
+	import Tag from '../badge/Tag.svelte';
+	import Icon from '../icon/Icon.svelte';
 	import type { Snippet } from 'svelte';
 	import { getKitContext } from '../context/index.js';
 	import { activities, formatElapsed, type Activity } from './activities.svelte.js';
 	import {
 		notifications,
 		dismiss,
-		notifGlyph,
+		notifIcon,
 		notifLevelClass,
 		type Notification
 	} from './notifications.svelte.js';
@@ -56,13 +58,14 @@
 		return () => clearInterval(timer);
 	});
 
+	const act = 'font-medium text-primary underline-offset-2 hover:underline';
 	const headed = $derived(activities.items.length > 0 && notifications.items.length > 0);
 </script>
 
 {#snippet heading(text: string)}
 	<li
-		class="border-b border-border px-3 pt-2 pb-1 text-[10px] font-semibold tracking-wide
-		       text-muted-foreground uppercase"
+		class="border-b border-border px-(--pad) pt-2 pb-1 text-xs font-medium
+		       text-muted-foreground"
 	>
 		{text}
 	</li>
@@ -79,17 +82,12 @@
 					{#if activity}
 						{@render activity({ activity: a, now })}
 					{:else}
-						<div class="flex items-start gap-2 px-3 py-2.5">
-							<span class="flex w-4 shrink-0 justify-center pt-1" aria-hidden="true">
-								{#if a.phase.type === 'running'}
-									<span
-										class="size-3 rounded-full border-2 border-primary border-t-transparent
-										       motion-safe:animate-spin"
-									></span>
-								{:else}
-									<span class="text-sm leading-none font-bold text-muted-foreground">…</span>
-								{/if}
-							</span>
+						<div class="flex items-start gap-2 px-(--pad) py-2.5">
+							{#if a.phase.type === 'running'}
+								<Icon icon="loading" class="mt-0.5 animate-spin text-primary" />
+							{:else}
+								<Icon icon="clock" class="mt-0.5 text-muted-foreground" />
+							{/if}
 							<div class="min-w-0 flex-1">
 								<p class="text-sm font-medium">{a.title}</p>
 								{#if a.phase.type === 'running' && a.phase.stage}
@@ -103,11 +101,7 @@
 											<span class="tabular-nums">{formatElapsed(now - a.started)}</span>
 										{/if}
 										{#if a.source}
-											<span
-												class="rounded border border-border px-1 text-[10px] tracking-wide uppercase"
-											>
-												{a.source}
-											</span>
+											<Tag label={a.source} />
 										{/if}
 									</p>
 								{/if}
@@ -119,37 +113,32 @@
 			{#if headed}{@render heading(kit.labels.earlier())}{/if}
 		{/if}
 		{#each notifications.items as n (n.id)}
-			<li class="border-b border-border last:border-b-0" class:vk-accent-tint={!n.read}>
+			<li class="border-b border-border last:border-b-0">
 				{#if item}
 					{@render item({ notification: n, dismiss: () => dismiss(n.id) })}
 				{:else}
-					<div class="flex items-start gap-2 px-3 py-2.5">
-						<span
-							class="w-4 shrink-0 text-center text-sm font-bold {notifLevelClass[n.level].glyph}"
-							aria-hidden="true">{notifGlyph[n.level]}</span
-						>
+					<div class="flex items-start gap-2 px-(--pad) py-2.5">
+						<Icon
+							icon={notifIcon[n.level]}
+							weight="fill"
+							class="mt-0.5 {notifLevelClass[n.level]}"
+						/>
 						<div class="min-w-0 flex-1">
-							<p class="text-sm font-medium">{n.title}</p>
+							<p class="text-sm {n.read ? 'font-medium' : 'font-bold'}">{n.title}</p>
 							{#if n.body}
 								<p class="text-xs break-words text-muted-foreground">{n.body}</p>
 							{/if}
 							<p class="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
-								<span>{kit.format.relativeTime(n.ts)}</span>
+								<span class="inline-block first-letter:uppercase">{kit.format.age(n.ts)}</span>
 								{#if n.source}
-									<span
-										class="rounded border border-border px-1 text-[10px] tracking-wide uppercase"
-									>
-										{n.source}
-									</span>
+									<Tag label={n.source} />
 								{/if}
-								{#if n.action}
-									<a
-										href={n.action.href}
-										class="font-medium text-primary underline-offset-2 hover:underline"
-										onclick={onnavigate}
+								{#if n.action?.href}
+									<a href={n.action.href} class={act} onclick={onnavigate}>{n.action.label}</a>
+								{:else if n.action}
+									<button type="button" class={act} onclick={n.action.onclick}
+										>{n.action.label}</button
 									>
-										{n.action.label} →
-									</a>
 								{/if}
 							</p>
 						</div>
@@ -159,17 +148,7 @@
 							aria-label={kit.labels.dismiss()}
 							onclick={() => dismiss(n.id)}
 						>
-							<svg
-								viewBox="0 0 16 16"
-								class="size-3.5"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="1.6"
-								stroke-linecap="round"
-								aria-hidden="true"
-							>
-								<path d="m4 4 8 8m0-8-8 8" />
-							</svg>
+							<Icon icon="close" />
 						</button>
 					</div>
 				{/if}

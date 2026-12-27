@@ -13,7 +13,7 @@
 
 <div class="grid max-w-3xl gap-6 p-4">
 	<div>
-		<h2 class="text-lg font-semibold">Shell footers</h2>
+		<h1 class="text-lg font-semibold">Shell footers</h1>
 		<p class="text-sm text-muted-foreground">
 			The rail's bottom block, settled by evidence (stibu and Starlume derived it independently):
 			settings lives at the bottom, below the divider. Two defaults host it — with and without an
@@ -46,8 +46,8 @@
 		<div class="w-56 rounded-md border border-border p-2">
 			<AccountFooter
 				showLabels={true}
-				name="Valerie Krumtünger"
-				detail="valerie@veelume.dev"
+				name="Ada Fischer"
+				detail="ada@example.com"
 				href="/preferences"
 			/>
 		</div>
@@ -58,7 +58,7 @@
 		note="Avatar stacks over the cog; the name survives as the avatar's tooltip. Same component, the shell's `showLabels` decides."
 	>
 		<div class="flex w-20 justify-center rounded-md border border-border p-2">
-			<AccountFooter showLabels={false} name="Valerie Krumtünger" href="/preferences" />
+			<AccountFooter showLabels={false} name="Ada Fischer" href="/preferences" />
 		</div>
 	</Case>
 
@@ -67,13 +67,13 @@
 		note="The escape hatch: an app with real pictures replaces the initials circle via the `avatar` snippet, which receives the size the slot expects."
 	>
 		<div class="w-56 rounded-md border border-border p-2">
-			<AccountFooter showLabels={true} name="Valerie Krumtünger" detail="Pro plan">
+			<AccountFooter showLabels={true} name="Ada Fischer" detail="Pro plan">
 				{#snippet avatar({ size })}
 					<span
 						class="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 text-xs font-semibold text-white"
 						style="width: {size}px; height: {size}px"
 					>
-						VK
+						AF
 					</span>
 				{/snippet}
 			</AccountFooter>

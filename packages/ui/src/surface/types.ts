@@ -6,7 +6,9 @@
  * one craftable row); a 1:1 CRUD surface writes `rs => rs.map(toRow)`.
  */
 
-import type { StatusTone } from '../theme/types.js';
+import type { Failure } from '../state/types.js';
+import type { Column } from '../table/types.js';
+import type { Tone } from '../theme/types.js';
 
 export type Row = {
 	/** Stable across refetches — expansion state and keyed `{#each}` depend on
@@ -21,9 +23,17 @@ export type Row = {
 	 * `resolveStatus(map, status)` from derive for a toned one. Resolved
 	 * data, not a component — a windowed list renders thousands of these.
 	 */
-	badge?: string | { label: string; tone: StatusTone };
+	/** For tiles: the address of a picture. Without one the tile says so by a sign. */
+	image?: string;
+	badge?: string | { label: string; tone: Tone };
 	/** Where selecting the row leads. Omit for surfaces that select in place. */
 	href?: string;
+	/**
+	 * This one could not be loaded. The row keeps its place and its title, which
+	 * says what it is; the cause takes the second line, and Try again the value's
+	 * place. Such a row leads nowhere.
+	 */
+	failed?: Failure;
 };
 
 export type FacetOption<R> = {
@@ -63,6 +73,12 @@ export type GroupDef<R> = {
 	 *  alphabetical rows give alphabetical groups for free. Supply this when the
 	 *  domain has its own order (a taxonomy). */
 	compare?: (a: string, b: string) => number;
+	/**
+	 * Groups that begin closed: what is finished, past or put away. They stand after the
+	 * others, and their heading opens them. A search looks inside, so while one is
+	 * typed they are open, and so is one that has nothing beside it.
+	 */
+	folded?: (key: string) => boolean;
 };
 
 /**
@@ -83,6 +99,8 @@ export type GroupHeader<R> = {
 	label: string;
 	/** The group's visible rows — post-filter, so counts never lie. */
 	rows: R[];
+	/** Whether it is open, for one that can be closed right now. */
+	open?: boolean;
 };
 
 /**
@@ -102,9 +120,10 @@ export function makeGroupHeader<R>(
 	key: string,
 	level: number,
 	label: string,
-	rows: R[]
+	rows: R[],
+	open?: boolean
 ): GroupHeader<R> {
-	return { [HEADER]: true, key, level, label, rows };
+	return { [HEADER]: true, key, level, label, rows, open };
 }
 
 export type SurfaceDescriptor<Src, R extends Row> = {
@@ -127,7 +146,24 @@ export type SurfaceDescriptor<Src, R extends Row> = {
 	 * derived from app state (rebuild the descriptor), not a mode on any part.
 	 */
 	groupBy?: GroupDef<R>[];
+	/**
+	 * What aligned rows and a table show of a row. The first one says what the row
+	 * is. The list form does not read them: it draws the `Row` itself.
+	 */
+	columns?: Column<R>[];
+	/**
+	 * The rows a row opens: variants, the members of a group, a tree. Like it in
+	 * every way, and never its details, which belong beside the list.
+	 */
+	under?: (row: R) => readonly R[] | undefined;
 };
+
+/**
+ * How a collection is drawn. A list for finding, aligned rows for reading values
+ * down a column, a table for sorting and totals, tiles where a picture says more.
+ * Where the space is narrow every one of them is the list.
+ */
+export type ListForm = 'list' | 'rows' | 'table' | 'tiles';
 
 /**
  * The slice of browse state a surface needs. Structural rather than the
@@ -138,6 +174,8 @@ export type SurfaceBrowse = {
 	readonly values: Record<string, string | string[]>;
 	set(key: string, value: never): void;
 	toggle(key: string, option: string): void;
+	/** Several fields as one step back. */
+	setMany?(values: never): void;
 	reset(): void;
 	readonly activeCount: number;
 };

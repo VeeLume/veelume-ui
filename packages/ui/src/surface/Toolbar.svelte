@@ -6,13 +6,13 @@
 	 * is simply which one it belongs to:
 	 *
 	 *   list chrome    search, filters, "New …"      → `Surface.ListHeader`
-	 *   record chrome  back, title, save, overflow   → `DetailHeader`
+	 *   record chrome  back, title, save, overflow   → `PageHeader`
 	 *   surface chrome belongs to NEITHER pane       → here
 	 *
-	 * Surface chrome is scope switchers (a year, an account), list↔table mode, and
-	 * actions that operate on the whole surface rather than on the list or the
-	 * open record. Most surfaces have none — so most surfaces omit this part and
-	 * spend the 56px on content instead. **Render it only when the third bucket is
+	 * Surface chrome is the list↔table mode, and actions that operate on the whole
+	 * surface rather than on the list or the open record. A year or an account is
+	 * the page's: `PageHeader`'s `scope`. Most surfaces have none — so most surfaces omit this part and
+	 * spend its height on content instead. **Render it only when the third bucket is
 	 * non-empty**; that is the whole rule, and it is checkable per control.
 	 *
 	 * It deliberately has no `title`. The nav rail already names the surface, and a
@@ -33,7 +33,7 @@
 		actions,
 		class: klass = ''
 	}: {
-		/** Scope switchers, mode toggles — the left-hand region. */
+		/** Mode toggles: the left-hand region. */
 		leading?: Snippet;
 		/** Surface-wide actions. Put an `<Actions>` here; the tiers do the rest. */
 		actions?: Snippet;
@@ -41,7 +41,7 @@
 	} = $props();
 
 	const s = getSurfaceContext();
-	const asideForRecord = $derived(!!s.selected && !breakpoints.isDesktop);
+	const asideForRecord = $derived(!!s.selected && !(s.beside ?? breakpoints.isDesktop));
 </script>
 
 {#if !asideForRecord}

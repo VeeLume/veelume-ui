@@ -13,11 +13,17 @@
 			"svelte": "./src/index.ts",
 			"default": "./src/index.ts"
 		},
+		"./lab": {
+			"types": "./src/lab/index.ts",
+			"svelte": "./src/lab/index.ts",
+			"default": "./src/lab/index.ts"
+		},
 		"./styles.css": "./src/styles.css",
 		"./package.json": "./package.json"
 	},
 	"files": [
-		"src"
+		"src",
+		"bin"
 	],
 	"peerDependencies": {
 		"svelte": "^5",
@@ -29,5 +35,15 @@
 		"bits-ui": "2.18.1",
 		"clsx": "^2.1.1",
 		"tailwind-merge": "^3.5.0"
+	},
+	"devDependencies": {
+		"@phosphor-icons/core": "2.1.1"
+	},
+	"bin": {
+		"veelume-theme": "./bin/theme.mjs"
+	},
+	"scripts": {
+		"icons": "node scripts/icons.mjs",
+		"test": "node --no-warnings --conditions=browser --import ./test/resolve.mjs --test \"test/*.test.ts\""
 	}
 }

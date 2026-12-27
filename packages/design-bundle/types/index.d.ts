@@ -8,9 +8,9 @@ export type Options = string | string[] | { value: string; label: string }[];
 
 export interface ButtonProps {
 	/** primary: the one thing the surface is for. Default primary. */
-	variant?: 'primary' | 'outline' | 'ghost' | 'destructive';
-	/** chrome: 36px bar button; field: matches a field's height; icon: square. */
-	size?: 'chrome' | 'field' | 'icon';
+	variant?: 'primary' | 'secondary' | 'ghost' | 'destructive';
+	/** icon: square, for a button that is only an icon. Default text. */
+	size?: 'text' | 'icon';
 	href?: string;
 	disabled?: boolean;
 	title?: string;

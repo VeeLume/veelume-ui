@@ -1,4 +1,5 @@
 <script lang="ts" generics="T">
+	import Icon from '../icon/Icon.svelte';
 	/**
 	 * Pick one or several from a collection — the shape stibu derived five
 	 * times (`CustomerPicker`, `ProductPickerDialog`, `GiftCardPicker`,
@@ -20,6 +21,8 @@
 	 * host wrap it in their own frame.
 	 */
 	import type { Snippet } from 'svelte';
+	import { holds } from '../form/options.js';
+	import SearchField from '../form/SearchField.svelte';
 	import { getKitContext } from '../context/index.js';
 
 	let {
@@ -60,10 +63,9 @@
 	let selected = $state<Set<string>>(new Set());
 
 	const filtered = $derived.by(() => {
-		const q = search.trim().toLowerCase();
-		if (!q) return items;
+		if (!search.trim()) return items;
 		const fields = searchIn ?? ((item: T) => [label(item)]);
-		return items.filter((item) => fields(item).some((f) => f?.toLowerCase().includes(q)));
+		return items.filter((item) => holds(fields(item).filter(Boolean).join(' '), search));
 	});
 
 	function pick(item: T) {
@@ -85,12 +87,7 @@
 
 <div class="flex min-h-0 flex-col {klass}">
 	<div class="shrink-0 border-b border-border p-3">
-		<input
-			type="text"
-			class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-			placeholder={kit.labels.search()}
-			bind:value={search}
-		/>
+		<SearchField value={search} onsearch={(q) => (search = q)} />
 	</div>
 
 	<div class="min-h-0 flex-1 overflow-y-auto">
@@ -105,7 +102,7 @@
 					<button
 						type="button"
 						class="flex w-full items-center gap-3 border-b border-border px-4 py-2.5 text-left
-						       transition-colors last:border-b-0 hover:bg-accent"
+						       transition-colors last:border-b-0 hover:bg-muted"
 						aria-pressed={multiple ? picked : undefined}
 						onclick={() => pick(item)}
 					>
@@ -116,18 +113,7 @@
 							{/if}
 						</span>
 						{#if multiple && picked}
-							<svg
-								viewBox="0 0 16 16"
-								class="size-4 shrink-0 text-primary"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								aria-hidden="true"
-							>
-								<path d="m3 8.5 3.5 3.5L13 4.5" />
-							</svg>
+							<Icon icon="done" class="text-primary" />
 						{/if}
 					</button>
 				{/if}
@@ -142,7 +128,7 @@
 			</span>
 			<button
 				type="button"
-				class="h-9 rounded-md bg-primary px-3 text-sm text-primary-foreground
+				class="h-(--control) rounded-sm bg-primary px-3 text-sm text-primary-foreground
 				       disabled:pointer-events-none disabled:opacity-40"
 				disabled={selected.size === 0}
 				onclick={confirm}

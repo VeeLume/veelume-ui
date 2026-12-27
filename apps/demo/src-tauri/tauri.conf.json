@@ -14,7 +14,8 @@
 			{
 				"title": "Veelume UI Demo",
 				"width": 1024,
-				"height": 768
+				"height": 768,
+				"dragDropEnabled": false
 			}
 		],
 		"security": {

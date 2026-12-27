@@ -1,10 +1,13 @@
 <script lang="ts">
 	import '../app.css';
 	import { onMount } from 'svelte';
-	import { Loading, Notify, Shell, notifications, setKitContext } from '@veelume/ui';
-	import { Settings } from 'lucide-svelte';
-	import { m, getLocale } from '$lib/i18n';
-	import { nav } from '$lib/nav.svelte';
+	import { page } from '$app/state';
+	import { Loading, Notify, OfflineStrip, Shell, notifications, setKitContext } from '@veelume/ui';
+	import { framed } from '$lib/gallery/framed';
+	import { getLocale } from '$lib/i18n';
+	import { findRecords } from '$lib/find';
+	import '$lib/keys';
+	import { nav, notificationsItem, settingsItem } from '$lib/nav.svelte';
 	import { appearance } from '$lib/stores/appearance.svelte';
 	import { settings } from '$lib/stores/settings.svelte';
 	import { updater } from '$lib/stores/updater.svelte';
@@ -27,15 +30,7 @@
 	 */
 	setKitContext({
 		messageLocale: () => getLocale(),
-		formattingLocale: () => 'de-DE',
-		labels: {
-			search: () => m.kit_search(),
-			empty: () => m.kit_empty(),
-			loading: () => m.kit_loading(),
-			loadMore: () => m.kit_load_more(),
-			updatedAt: ({ when }) => m.kit_updated_at({ when }),
-			refresh: () => m.kit_refresh()
-		}
+		formattingLocale: () => 'de-DE'
 	});
 
 	onMount(async () => {
@@ -51,6 +46,12 @@
 	<div class="flex h-svh items-center justify-center">
 		<Loading />
 	</div>
+{:else if framed}
+	<!-- A gallery page alone, in the frame that shows it at phone width. -->
+	<div class="h-svh overflow-auto">{@render children()}</div>
+{:else if page.url.pathname.startsWith('/workshop')}
+	<!-- The example app has a frame of its own. -->
+	{@render children()}
 {:else}
 	<!-- Composed from parts rather than <AppShell> to exercise the composable
 	     surface: same arrangement, but each part is slotted in by the app, and
@@ -63,16 +64,9 @@
 			     because the demo HAS background work to announce (write
 			     failures notify); stibu-shaped apps mount no bell at all —
 			     presence tracks background work, not app size. At bar widths
-			     the rail (and bell) is gone; the More badge carries unread. -->
-			{#snippet header({ showLabels })}
-				<div
-					class="relative flex items-center"
-					class:w-full={showLabels}
-					class:justify-center={!showLabels}
-				>
-					{#if showLabels}
-						<span class="min-w-0 flex-1 truncate px-3 text-sm font-semibold">Veelume UI</span>
-					{/if}
+			     the rail (and bell) is gone; the More slot carries unread. -->
+			{#snippet header()}
+				<Shell.Brand name="Veelume UI">
 					<Notify.Bell onclick={() => (notifOpen = !notifOpen)} />
 					<Notify.Center
 						open={notifOpen}
@@ -80,34 +74,31 @@
 						side="right"
 						align="start"
 					/>
-				</div>
+				</Shell.Brand>
 			{/snippet}
-			<!-- The demo has no accounts, so the no-account default footer. The
-			     icon prop keeps the demo's lucide set; omit it for the built-in
-			     gear. AccountFooter is exercised in /gallery/shell-footer. -->
+			<!-- The demo has no accounts, so the no-account default footer.
+			     AccountFooter is exercised in /gallery/shell-footer. -->
 			{#snippet footer({ showLabels })}
-				<Shell.SettingsFooter icon={Settings} />
+				<Shell.SettingsFooter />
 			{/snippet}
 		</Shell.Rail>
 
 		<Shell.Content>
 			{#snippet banner()}
+				<OfflineStrip />
 				<UpdateBanner />
 			{/snippet}
 			{#snippet bottom()}
-				<!-- No items: the kit's default split — Home centred as the hero,
-				     the overflow collected behind More. Settings and Notifications
-				     are reachable only through /more at this width, so the
-				     collector claims them — and carries the unread count, since
-				     the rail's bell is gone here. -->
-				<Shell.BottomBar
-					moreOwns={['/settings', '/notifications']}
-					moreBadge={() => notifications.unread || null}
-				/>
+				<!-- No items: the kit's default split, with Home in the centre.
+				     The rail's bell and settings are gone at this width, so both
+				     are behind More, which then carries the unread count. -->
+				<Shell.BottomBar more={[notificationsItem, settingsItem]} />
 			{/snippet}
 
 			{@render children()}
 		</Shell.Content>
+
+		<Shell.Palette records={findRecords} pages={[notificationsItem]} />
 	</Shell.Root>
 
 	<!-- Once, at the root: the transient surface of the notification funnel. -->

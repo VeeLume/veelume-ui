@@ -24,30 +24,211 @@
 @source ".";
 
 /*
- * The two tones the shadcn convention has no token for.
+ * Colours. The values come from the app's `theme.css`, which `veelume-theme`
+ * writes from a neutral and an accent (`theme/palette.ts`); this maps them to
+ * utilities. The names shadcn uses keep their names.
  *
- * `warning` was the kit's single hardcoded palette (`bg-amber-500/15
- * text-amber-700 dark:…`), which breaks any app whose brand IS amber: a
- * warning badge reads as an accent badge, and the semantic distinction
- * collapses. It was also the only reason a single-theme app needed a `.dark`
- * class, since nothing else in the kit uses a `dark:` variant.
+ * ⚑ A filled colour and text in that colour are two different values: an amber
+ * that is right behind a dark label is unreadable as a word. So `bg-primary` is
+ * the accent and `text-primary` its readable form, and the same for every
+ * status. Components never have to know.
  *
- * Mapped here rather than in the app's `@theme inline` block because that
- * block lives in template-managed `app.css` — a kit token that required a
- * scaffold change to adopt would be a tax on every consumer. Apps override
- * by defining `--warning` / `--warning-foreground` beside their other
- * tokens; the fallback is the fleet's de facto amber, so an app that never
- * defines them still renders correctly.
- *
- * `success` follows the same mechanism (stibu's accepted participants: a
- * green "yes" that none of the other tones can say). Fallback is the fleet's
- * green; override with `--success` / `--success-foreground`.
+ * Mapped here rather than in the app's template-managed `app.css`: a kit token
+ * that needed a scaffold change would be a tax on every consumer.
  */
 @theme inline {
-	--color-warning: var(--warning, oklch(0.75 0.14 70));
-	--color-warning-foreground: var(--warning-foreground, oklch(0.98 0.02 80));
-	--color-success: var(--success, oklch(0.62 0.15 150));
-	--color-success-foreground: var(--success-foreground, oklch(0.98 0.02 150));
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-sunk: var(--sunk);
+	--color-layer: var(--layer);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-hover: var(--secondary-hover);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-faint: var(--faint);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-border: var(--border);
+	--color-outline: var(--outline);
+	--color-field: var(--field);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+
+	--color-success: var(--success);
+	--color-success-foreground: var(--success-foreground);
+	--color-success-tint: var(--success-tint);
+	--color-warning: var(--warning);
+	--color-warning-foreground: var(--warning-foreground);
+	--color-warning-tint: var(--warning-tint);
+	--color-destructive: var(--destructive);
+	--color-destructive-foreground: var(--destructive-foreground);
+	--color-destructive-tint: var(--destructive-tint);
+	--color-info: var(--info);
+	--color-info-foreground: var(--info-foreground);
+	--color-info-tint: var(--info-tint);
+
+	--text-color-primary: var(--primary-text);
+	--text-color-success: var(--success-text);
+	--text-color-warning: var(--warning-text);
+	--text-color-destructive: var(--destructive-text);
+	--text-color-info: var(--info-text);
+
+	/* Type follows the size: `text-sm` is body text, `text-xs` a caption. */
+	--text-xs: var(--type-caption);
+	--text-sm: var(--type-body);
+	--text-base: var(--type-title);
+
+	/* Corners go by what they round, not by the size: controls, fields and
+	   menus, cards and dialogs. Only a status badge is a pill. */
+	--radius-sm: 4px;
+	--radius-md: 6px;
+	--radius-lg: 8px;
+	--radius-xl: 8px;
+}
+
+/*
+ * Sizes: a density is a whole set, and parts take their heights and insets from
+ * it instead of having sizes of their own. `h-(--control)`, `px-(--pad)`.
+ *
+ * Comfortable is the default, compact an option the user picks. On a touch
+ * screen neither applies: controls are drawn at 40px and can be hit in 44.
+ *
+ * Heights and icons are in rem, so they grow with the text when someone sets a larger
+ * font in the browser. The spaces between stay.
+ *
+ * On attributes rather than only `:root`, so any element can carry a size of its
+ * own: the gallery shows them side by side.
+ */
+:root,
+[data-density='comfortable'] {
+	--type-caption: 0.75rem;
+	--type-body: 0.875rem;
+	--type-title: 1rem;
+	--control: 2.25rem;
+	--row: 2.25rem;
+	--row-double: 3.25rem;
+	--chip: 1.75rem;
+	--bar: 3rem;
+	--tile: 9.5rem;
+	--pad: 16px;
+	--gap: 12px;
+	--icon: 1rem;
+	--icon-control: 1.25rem;
+}
+[data-density='compact'] {
+	--type-caption: 0.75rem;
+	--type-body: 0.8125rem;
+	--type-title: 0.9375rem;
+	--control: 1.875rem;
+	--row: 1.875rem;
+	--row-double: 2.625rem;
+	--chip: 1.625rem;
+	--bar: 2.375rem;
+	--tile: 8.25rem;
+	--pad: 12px;
+	--gap: 8px;
+	--icon: 1rem;
+	--icon-control: 1rem;
+}
+[data-density='touch'] {
+	--type-caption: 0.8125rem;
+	--type-body: 0.9375rem;
+	--type-title: 1.0625rem;
+	--control: 2.5rem;
+	--row: 2.75rem;
+	--row-double: 3.625rem;
+	--chip: 2.125rem;
+	--bar: 3.25rem;
+	--tile: 10rem;
+	--pad: 16px;
+	--gap: 12px;
+	--icon: 1.125rem;
+	--icon-control: 1.25rem;
+}
+@media (pointer: coarse) {
+	:root,
+	[data-density] {
+		--type-caption: 0.8125rem;
+		--type-body: 0.9375rem;
+		--type-title: 1.0625rem;
+		--control: 2.5rem;
+		--row: 2.75rem;
+		--row-double: 3.625rem;
+		--chip: 2.125rem;
+		--bar: 3.25rem;
+		--tile: 10rem;
+		--pad: 16px;
+		--gap: 12px;
+		--icon: 1.125rem;
+		--icon-control: 1.25rem;
+	}
+	/* Drawn at 40px, taken at 44: the target reaches past what is drawn. */
+	/* Buttons only: over a group it would lie on top of the buttons inside. */
+	:is(button, a).vk-control {
+		position: relative;
+	}
+	:is(button, a).vk-control::after {
+		content: '';
+		position: absolute;
+		inset: -2px;
+	}
+	/* Chips stand 6px apart in rows, so a target may grow by 3 before it takes a
+	   neighbour's place. */
+	.vk-chip {
+		position: relative;
+	}
+	.vk-chip::after {
+		content: '';
+		position: absolute;
+		inset: -3px 0;
+	}
+	/* Below 16px iOS zooms the page whenever a field is entered. */
+	input,
+	textarea {
+		font-size: 1rem;
+	}
+}
+
+/*
+ * A control at the edge of a bar keeps the same space beside it as above it.
+ * Text at the edge keeps the page's inset, so it lines up with what is under
+ * the bar. An icon button does both: its glyph lands on the inset.
+ */
+.vk-bar {
+	--bar-inset: calc((var(--bar) - var(--control)) / 2);
+}
+.vk-bar:has(> .vk-control:first-child, > :first-child > .vk-control:first-child) {
+	padding-left: var(--bar-inset);
+}
+.vk-bar:has(
+	> .vk-control:last-child,
+	> :last-child > .vk-control:last-child,
+	> :last-child > :last-child > .vk-control:last-child,
+	> :last-child > :last-child > :last-child > .vk-control:last-child
+) {
+	padding-right: var(--bar-inset);
+}
+
+/*
+ * An icon beside a button's text. Phosphor's regular line is thinner than a
+ * medium-weight word, so it is drawn heavier here, and since every glyph has air
+ * around it the button takes a little less on both sides.
+ */
+.vk-button:has(> [data-icon]:first-child) {
+	gap: 6px;
+	padding-inline: 10px;
+}
+.vk-button > svg[data-icon='regular'] path {
+	stroke: currentColor;
+	stroke-width: 7;
+	stroke-linejoin: round;
 }
 
 /*
@@ -79,30 +260,258 @@
  * which is how it went unseen.
  *
  * Two mechanisms, both standard CSS: `color-scheme` tells the engine the
- * scheme (native controls — selects, date pickers — follow it too), and
+ * scheme (native controls follow it too; the theme sets it with its colours), and
  * `scrollbar-color`/`scrollbar-width` draw a thin thumb in the muted tone on
- * a transparent track. `.dark` is the class the shadcn convention toggles; an
- * app without it simply stays light. In `@layer base`, so any app utility
- * still wins.
+ * a transparent track. In `@layer base`, so any app utility still wins.
  */
 @layer base {
 	:root {
-		color-scheme: light;
 		/* Inherited, so set once. */
 		scrollbar-color: color-mix(in srgb, var(--muted-foreground, #888) 45%, transparent) transparent;
 	}
-	.dark {
-		color-scheme: dark;
+	/* A menu or a dialog in the dark theme is nearly as light as a hovered row, which
+	 * then could not be seen on it. The wash of a grey button stands apart on every
+	 * surface, and the palette checks the quiet text on it. */
+	.dark .bg-popover {
+		--muted: var(--secondary);
 	}
 	/* Not inherited, so every container. */
 	* {
 		scrollbar-width: thin;
+		border-color: var(--border);
+	}
+	/* What is hidden for the eye (`sr-only`) is placed absolutely. Without a
+	   scrolling area as its reference it counts towards the page, which then
+	   scrolls a second time. */
+	:where(.overflow-auto, .overflow-x-auto, .overflow-y-auto) {
+		position: relative;
+	}
+	::placeholder {
+		color: var(--faint);
+		opacity: 1;
+	}
+	/* `html` so it outranks a scaffold's plain `body` rule. */
+	html body {
+		font-size: var(--type-body);
+		background-color: var(--background);
+		color: var(--foreground);
+	}
+}
+
+/*
+ * One look for everything that is filled in. The edge says it can be, so it has
+ * enough contrast by itself; focus takes the accent as edge and ring, a mistake
+ * the error colour, and what cannot be changed loses its edge.
+ *
+ * On the input itself, or on a box around one with a unit or a button in it.
+ */
+@layer components {
+	/* bits-ui sets `contain: layout` on both, which like a transform makes a
+	   `Popup` inside relative to them, and their edge then cuts its panel off. */
+	.vk-dialog,
+	.vk-sheet {
+		contain: style !important;
+	}
+	/* The middle of the window without a transform, see Dialog. */
+	.vk-dialog {
+		inset: 0;
+		margin: auto;
+		height: fit-content;
+		/* Here, so that a dialog's own `max-w-…` wins. */
+		max-width: 28rem;
+		max-height: 80vh;
+	}
+	.vk-field {
+		border: 1px solid var(--input);
+		border-radius: var(--radius-md);
+		background-color: var(--field);
+		color: var(--foreground);
+		font-size: var(--type-body);
+	}
+	.vk-field:is(:focus, :has(input:focus, [role='spinbutton']:focus), [data-open]) {
+		border-color: var(--primary);
+		box-shadow: 0 0 0 1px var(--primary);
+		outline: none;
+	}
+	.vk-field:is([aria-invalid='true'], [data-invalid], :has([aria-invalid='true'])) {
+		border-color: var(--destructive);
+	}
+	.vk-field:is([aria-invalid='true'], [data-invalid], :has([aria-invalid='true'])):is(
+			:focus,
+			:focus-within
+		) {
+		box-shadow: 0 0 0 1px var(--destructive);
+	}
+	.vk-field:is(:disabled, :has(input:disabled), [data-disabled]) {
+		border-color: transparent;
+		background-color: var(--muted);
+		color: var(--muted-foreground);
+	}
+
+	/* Boxes to tick and round ones to choose, still the browser's own inputs. */
+	.vk-check {
+		flex-shrink: 0;
+		display: grid;
+		place-content: center;
+		appearance: none;
+		width: 1.125rem;
+		height: 1.125rem;
+		margin: 0;
+		/* Clearer than a field's: so small a box is nothing but its edge. */
+		border: 1px solid var(--outline);
+		border-radius: var(--radius-sm);
+		background-color: var(--field);
+		cursor: inherit;
+	}
+	.vk-check[type='radio'] {
+		border-radius: 50%;
+	}
+	.vk-check:is(:checked, :indeterminate[type='checkbox']) {
+		border-color: var(--primary);
+		background-color: var(--primary);
+	}
+	.vk-check::before {
+		content: '';
+		width: 0.75rem;
+		height: 0.75rem;
+		background-color: var(--primary-foreground);
+		transform: scale(0);
+		clip-path: polygon(12% 48%, 0 62%, 40% 100%, 100% 20%, 86% 8%, 38% 72%);
+	}
+	.vk-check:indeterminate[type='checkbox']::before {
+		clip-path: inset(42% 8%);
+		transform: none;
+	}
+	.vk-check:checked::before {
+		transform: none;
+	}
+	.vk-check[type='radio']::before {
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: 50%;
+		clip-path: none;
+	}
+	.vk-check:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+	}
+	.vk-check[aria-invalid='true'] {
+		border-color: var(--destructive);
+	}
+	.vk-check:disabled {
+		opacity: 0.5;
+	}
+}
+
+/* "Saved" at a field: read, then out of the way. */
+.vk-passing {
+	animation: vk-passing 0.3s ease-in 3s forwards;
+}
+@keyframes vk-passing {
+	to {
+		opacity: 0;
+		visibility: hidden;
+	}
+}
+
+/* A row that was just stored, so the eye finds it where it landed. */
+.vk-landed {
+	animation: vk-landed 1.5s ease-out;
+}
+@keyframes vk-landed {
+	from {
+		background-color: var(--accent);
+	}
+}
+
+/* The size of the text (`access.text`), on top of what the browser is set to. All sizes
+   are in rem and follow. */
+:root[data-text='large'] {
+	font-size: 115%;
+}
+:root[data-text='larger'] {
+	font-size: 130%;
+}
+
+/* More contrast (`access.contrast`): the colours come from the theme, and what is only a
+   ground or a wash gets an edge. */
+[data-contrast='more'] {
+	:is([aria-current]:not([aria-current='false']), [aria-selected='true'], [aria-pressed='true']),
+	:is([role='radio'], [role='switch'])[aria-checked='true'],
+	[data-highlighted] {
+		outline: 1px solid var(--ring);
+		outline-offset: -1px;
+	}
+	/* A bar's whole, too: its track is hardly darker than the card. */
+	.vk-button,
+	[data-track],
+	:has(> [data-fill]) {
+		outline: 1px solid var(--outline);
+		outline-offset: -1px;
+	}
+	:focus-visible {
+		outline: 3px solid var(--ring);
+		outline-offset: 1px;
+	}
+}
+
+/* Motion is only for things that appear or leave, and never makes anyone wait. Said
+   twice: by the system, and in the app (`access.motion`). */
+:root[data-motion='less'] {
+	&,
+	*,
+	::before,
+	::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	*,
+	::before,
+	::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+	}
+}
+
+/*
+ * A contrast theme of the system replaces every colour and drops every shadow. The kit
+ * draws focus as a shadow and what is selected as a ground, so both become outlines
+ * here. What says something by its fill alone keeps its colour.
+ */
+@media (forced-colors: active) {
+	:is([aria-current]:not([aria-current='false']), [aria-selected='true'], [aria-pressed='true']),
+	:is([role='radio'], [role='switch'])[aria-checked='true'],
+	[data-highlighted] {
+		outline: 1px solid Highlight;
+		outline-offset: -1px;
+	}
+	:focus-visible {
+		outline: 3px solid Highlight !important;
+		outline-offset: -1px !important;
+	}
+	.vk-button {
+		outline: 1px solid ButtonText;
+		outline-offset: -1px;
+	}
+	.vk-check,
+	.vk-waiting,
+	[role='switch'],
+	:is(.bg-primary, .bg-outline, .bg-success, .bg-warning, .bg-info, .bg-destructive):empty,
+	[style*='--hue-']:empty,
+	:has(> [data-fill]) {
+		forced-color-adjust: none;
 	}
 }
 
 /* Indeterminate sweep — Progress's bar and Surface.List's throbber track. */
+/* Moves by `left`, so the element positions itself: `relative` or `absolute`.
+   ⚑ Never set `position` here. This file is outside Tailwind's layers and would
+   beat the utility; that is how the list's bar once had no height. */
 .vk-sweep {
-	position: relative;
 	animation: vk-sweep 1.2s ease-in-out infinite;
 }
 @keyframes vk-sweep {
@@ -114,8 +523,117 @@
 	}
 }
 
-/* Unread rows in Notify.List: the accent at a fraction — Tailwind has no
-   token for that, so the one non-utility colour rule in the kit. */
-.vk-accent-tint {
-	background: color-mix(in srgb, var(--accent) 45%, transparent);
+/* Skeleton rows: a slow breath, not a shine that pulls the eye. */
+.vk-skeleton {
+	border-radius: 4px;
+	background-color: var(--secondary-hover);
+	animation: vk-skeleton 1.6s ease-in-out infinite alternate;
+}
+@keyframes vk-skeleton {
+	to {
+		opacity: 0.45;
+	}
+}
+
+/* The real parts with stand-in values (`Skeleton`): every text becomes a bar
+   in its own line, icons go, and bars and dots turn grey. An element that holds
+   both text and other elements only loses its text. */
+.vk-waiting {
+	animation: vk-skeleton 1.6s ease-in-out infinite alternate;
+}
+.vk-waiting,
+.vk-waiting * {
+	color: transparent !important;
+}
+.vk-waiting svg:not(.vk-plot) {
+	opacity: 0;
+}
+/* A chart keeps its shape and loses its words, scale and colours. */
+.vk-waiting .vk-plot :is(text, line, circle) {
+	display: none;
+}
+.vk-waiting .vk-plot path {
+	fill: var(--secondary-hover);
+}
+.vk-waiting .vk-plot polyline {
+	stroke: var(--secondary-hover);
+}
+.vk-waiting
+	:is(span, p, dt, dd, li, a, button, div, time, h1, h2, h3, h4):not(:has(*)):not(:empty) {
+	width: fit-content;
+	background: var(--secondary-hover) !important;
+	border-color: transparent !important;
+	clip-path: inset(0.2lh 0 round 4px);
+}
+/* Never wider than its room, which a text on one line would be. In a layer, so that a
+   part's own limit stays. */
+@layer base {
+	.vk-waiting :is(span, p, a, h1, h2, h3, h4) {
+		max-width: 100%;
+	}
+}
+.vk-waiting :is(span, div):empty {
+	background: var(--secondary-hover) !important;
+}
+
+/* The line under a row of a table. Over its cells, since the first one stays in
+   place while the others scroll and would cover a border by part of a pixel. */
+.vk-line::after {
+	content: '';
+	position: absolute;
+	inset: auto 0 0;
+	z-index: 3;
+	border-bottom: 1px solid var(--border);
+	pointer-events: none;
+}
+
+/* Two figures beside each other on a phone, as many as fit on a page. */
+.vk-figures {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+}
+
+/* A start page. A row is as high as its smallest cards, and higher for a text that
+   needs it. */
+.vk-dashboard {
+	grid-auto-rows: minmax(var(--tile), auto);
+}
+
+/* A page of cards: one column until two have room. Every row is full, also the last. */
+.vk-cards {
+	display: flex;
+	flex-wrap: wrap;
+}
+.vk-cards > * {
+	flex: 1 1 min(100%, 22rem);
+}
+.vk-cards > .vk-wide {
+	flex-basis: 100%;
+}
+
+/* The sheet comes from where it stands, and what is behind it darkens. */
+.vk-sheet {
+	animation: vk-sheet 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.vk-fade {
+	animation: vk-fade 200ms ease-out;
+}
+@media (width >= 40rem) {
+	.vk-sheet-side {
+		animation-name: vk-sheet-side;
+	}
+}
+@keyframes vk-sheet-side {
+	from {
+		transform: translateX(100%);
+	}
+}
+@keyframes vk-sheet {
+	from {
+		transform: translateY(100%);
+	}
+}
+@keyframes vk-fade {
+	from {
+		opacity: 0;
+	}
 }

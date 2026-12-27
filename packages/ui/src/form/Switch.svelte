@@ -35,16 +35,16 @@
 	{id}
 	{disabled}
 	class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border transition-colors
-	       focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none
+	       focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none
 	       disabled:cursor-default disabled:opacity-50"
 	class:bg-primary={checked}
 	class:border-primary={checked}
-	class:bg-muted={!checked}
-	class:border-input={!checked}
+	class:bg-field={!checked}
+	class:border-outline={!checked}
 	onclick={() => onchange?.(!checked)}
 >
 	<span
-		class="pointer-events-none absolute top-0.5 left-0.5 size-[0.875rem] rounded-full shadow-sm
-		       transition-transform {checked ? 'translate-x-4 bg-primary-foreground' : 'bg-foreground/60'}"
+		class="pointer-events-none absolute top-0.5 left-0.5 size-[0.875rem] rounded-full
+		       transition-transform {checked ? 'translate-x-4 bg-primary-foreground' : 'bg-outline'}"
 	></span>
 </button>

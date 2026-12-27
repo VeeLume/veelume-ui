@@ -1,33 +1,32 @@
 <script lang="ts" module>
-	export type ButtonVariant = 'primary' | 'outline' | 'ghost' | 'destructive';
 	/**
-	 * `chrome` is a fixed 36px; `field` binds to `--density-target`.
-	 *
-	 * This encodes the rule the donors learned the hard way: **density scales
-	 * form fields, chrome stays fixed.** At comfortable density a full-height
-	 * control grows to exactly a toolbar's own height and fills it edge to edge
-	 * while its neighbours sit inset — connect-neo pins its search input to h-9
-	 * for precisely this reason.
+	 * `primary` is the solid accent, once per page or dialog: the one step
+	 * forward. Everything beside it is `secondary` (grey) or `ghost` (no fill).
+	 * The accent's tint never marks a button; it means selected.
 	 */
-	export type ButtonSize = 'chrome' | 'field' | 'icon';
+	export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive';
+	/** `icon` is a square for a lone icon; every other button is as wide as its text. */
+	export type ButtonSize = 'text' | 'icon';
 
 	const VARIANTS: Record<ButtonVariant, string> = {
-		primary: 'bg-primary text-primary-foreground shadow-xs hover:opacity-90',
-		outline: 'border border-input bg-background shadow-xs hover:bg-muted',
-		ghost: 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-		destructive: 'bg-destructive text-white shadow-xs hover:opacity-90'
+		primary: 'bg-primary text-primary-foreground hover:bg-primary/90',
+		secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary-hover',
+		ghost: 'text-muted-foreground hover:bg-muted hover:text-foreground',
+		destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
 	};
 </script>
 
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { ariaKeys, bindShortcut, type Shortcut } from '../keys/index.js';
 
 	let {
 		variant = 'primary',
-		size = 'chrome',
+		size = 'text',
 		href = undefined,
 		disabled = false,
 		title = undefined,
+		shortcut = undefined,
 		onclick = undefined,
 		type = 'button',
 		class: klass = '',
@@ -37,32 +36,63 @@
 		size?: ButtonSize;
 		href?: string;
 		disabled?: boolean;
+		/** The tooltip. The name of a button that shows only an icon. */
 		title?: string;
+		/** Presses the button while it is on screen. The tooltip shows the keys. */
+		shortcut?: Shortcut;
 		onclick?: () => void;
 		type?: 'button' | 'submit';
 		class?: string;
 		children: Snippet;
 	} = $props();
 
-	const base =
-		'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md text-sm font-medium ' +
-		'transition-colors focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none ' +
-		'disabled:pointer-events-none disabled:opacity-40';
+	let element = $state<HTMLElement | null>(null);
+	$effect(() => {
+		if (!shortcut) return;
+		return bindShortcut(
+			shortcut,
+			() => element?.click(),
+			() => element
+		);
+	});
 
-	const sizing = $derived(size === 'icon' ? 'size-9' : size === 'field' ? 'px-3' : 'h-9 px-3');
+	const name = $derived(size === 'icon' ? title : undefined);
+
+	const base =
+		'vk-control inline-flex h-(--control) shrink-0 items-center justify-center gap-2 rounded-sm text-sm font-medium ' +
+		'transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ' +
+		'disabled:pointer-events-none disabled:opacity-50';
+
+	const sizing = $derived(size === 'icon' ? 'w-(--control)' : 'vk-button px-3');
 	const cls = $derived(`${base} ${VARIANTS[variant]} ${sizing} ${klass}`);
-	// `field` is the only size that follows density; the others are chrome.
-	const style = $derived(size === 'field' ? 'height: var(--density-target)' : undefined);
 </script>
 
 {#if href}
 	<!-- An anchor when it navigates, a button when it acts. Rendering everything
 	     as a button and calling goto() breaks middle-click and "open in new tab". -->
-	<a {href} class={cls} {style} {title} aria-disabled={disabled || undefined}>
+	<a
+		bind:this={element}
+		{href}
+		class={cls}
+		{onclick}
+		aria-label={name}
+		data-tip={title}
+		aria-keyshortcuts={ariaKeys(shortcut)}
+		aria-disabled={disabled || undefined}
+	>
 		{@render children()}
 	</a>
 {:else}
-	<button {type} class={cls} {style} {title} {disabled} {onclick}>
+	<button
+		bind:this={element}
+		{type}
+		class={cls}
+		{disabled}
+		{onclick}
+		aria-label={name}
+		data-tip={title}
+		aria-keyshortcuts={ariaKeys(shortcut)}
+	>
 		{@render children()}
 	</button>
 {/if}

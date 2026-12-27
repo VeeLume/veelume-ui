@@ -34,7 +34,8 @@ are the rules.
 The kit has the L1 primitives (context, collections, browse state, windowing),
 the L2 surfaces, form and action system, and the L3 shell. Every piece is
 exercised by a real surface in `apps/demo`, and `/gallery` shows each component
-in every state. Two transports are wired — fixtures in the browser, Rust over
+in every state, in both schemes and sizes, at phone width and in two languages.
+The rules for colour, sizes, icons, texts and values are in the kit's rulebook. Two transports are wired — fixtures in the browser, Rust over
 Tauri IPC — which is what keeps the frontend honest about not being coupled to
 either.
 
@@ -63,7 +64,7 @@ rulebook and the vault note's Next list.
 
 ```
 just dev        # tauri dev (apps/demo)
-just check      # what CI runs: fmt, clippy -D warnings, svelte-check
+just check      # what CI runs: fmt, clippy -D warnings, svelte-check, kit tests, gallery
 just build
 ```
 

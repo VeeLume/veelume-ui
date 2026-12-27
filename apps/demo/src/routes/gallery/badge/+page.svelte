@@ -1,80 +1,141 @@
 <script lang="ts">
-	/**
-	 * StatusBadge in every state: the four tones, the two edge rules
-	 * (unknown → raw string on neutral; null → nothing), and the resolved
-	 * form rows use through `Row.badge`.
-	 */
-	import { StatusBadge, type StatusMap } from '@veelume/ui';
+	import { Chip, Chips, StatusBadge, Tag, type ChipItem, type StatusMap } from '@veelume/ui';
 	import Case from '$lib/gallery/Case.svelte';
+	import Page from '$lib/gallery/Page.svelte';
 	import { loanStatusMap } from '$lib/loanStatus';
 
-	// A second domain map, so the page shows the split: one pill, per-domain maps.
-	const memberMap: StatusMap = {
-		guest: { label: () => 'Guest', tone: 'neutral' },
-		member: { label: () => 'Member', tone: 'primary' },
-		expiring: { label: () => 'Expiring soon', tone: 'warning' },
-		banned: { label: () => 'Banned', tone: 'destructive' }
+	const order: StatusMap = {
+		draft: { label: () => 'Draft', tone: 'neutral' },
+		new: { label: () => 'New', tone: 'primary' },
+		work: { label: () => 'In progress', tone: 'info' },
+		wait: { label: () => 'Waiting for wood', tone: 'warning' },
+		ready: { label: () => 'Ready', tone: 'success' },
+		late: { label: () => 'Late', tone: 'destructive' }
 	};
+	/** Colours of the app's own, named in its theme. */
+	const kind: StatusMap = {
+		glass: { label: () => 'Glass', tone: 'hue-glass' },
+		wood: { label: () => 'Wood', tone: 'hue-wood' },
+		fabric: { label: () => 'Fabric', tone: 'hue-fabric' }
+	};
+
+	const everyone: ChipItem[] = [
+		'Priya',
+		'Tomas',
+		'Ada',
+		'Jun',
+		'Someone whose name goes on for longer than a phone is wide, which does happen'
+	].map((label) => ({ key: label, label, icon: 'account' }));
+	let crew = $state(everyone.slice(0, 3));
+	const others = $derived(
+		everyone
+			.filter((p) => !crew.some((c) => c.key === p.key))
+			.map((p) => ({ value: p.key, label: p.label }))
+	);
+	let opened = $state(0);
 </script>
 
-<div class="grid max-w-3xl gap-6 p-4">
-	<div>
-		<h2 class="text-lg font-semibold">StatusBadge</h2>
-		<p class="text-sm text-muted-foreground">
-			Four stibu components were one pill with different maps, so the kit ships the pill and four
-			tones; the domain ships a status→(label, tone) map. Labels are functions, so an app wires its
-			i18n directly — stibu hardcoded German in the component, which is the coupling this kit
-			forbids.
-		</p>
-	</div>
+<Page
+	title="Badges, tags and chips"
+	intro="A shape for each job. Round is a status, grey and square is a word about the thing, and an outline is something to press."
+>
+	<Case title="Together" note="Which one answers a click can be told without trying.">
+		<div class="grid gap-3 text-sm">
+			<div class="flex flex-wrap items-center gap-2">
+				<h3 class="font-semibold">Kitchen for the Harlows</h3>
+				<StatusBadge status="late" map={order} />
+			</div>
+			<div class="flex flex-wrap items-center gap-1.5">
+				<span class="w-28 text-muted-foreground">Made of</span>
+				<Tag label="Oak" /><Tag label="Brass" /><Tag label="Oiled" />
+			</div>
+			<div class="flex flex-wrap items-center gap-1.5">
+				<span class="w-28 text-muted-foreground">Materials</span>
+				<Chips
+					label="Materials"
+					items={[
+						{ key: 'oak', label: 'Oak boards, 24 mm', href: '/gallery/badge' },
+						{ key: 'brass', label: 'Brass hinges', href: '/gallery/badge' }
+					]}
+				/>
+			</div>
+			<div class="flex flex-wrap items-center gap-1.5">
+				<span class="w-28 text-muted-foreground">Working on it</span>
+				<Chips
+					label="Working on it"
+					items={crew.slice(0, 2)}
+					onremove={(key) => (crew = crew.filter((c) => c.key !== key))}
+				/>
+			</div>
+		</div>
+	</Case>
+
+	<Case title="Status" note="The kit's six tones. An app gives each status a word and a tone.">
+		<div class="flex flex-wrap items-center gap-2">
+			{#each Object.keys(order) as s (s)}<StatusBadge status={s} map={order} />{/each}
+		</div>
+	</Case>
 
 	<Case
-		title="The four tones"
-		note="The full tone set found across the fleet — a fifth tone is a design decision, not a prop. Loans map: draft=warning, out=primary, returned/archived=neutral, lost=destructive."
+		title="Colours of the app's own"
+		note="For categories that are no status. The app names a hue in its theme, and the kit works out its colours for light and dark."
 	>
 		<div class="flex flex-wrap items-center gap-2">
-			<StatusBadge status="draft" map={loanStatusMap} />
-			<StatusBadge status="out" map={loanStatusMap} />
-			<StatusBadge status="returned" map={loanStatusMap} />
-			<StatusBadge status="lost" map={loanStatusMap} />
+			{#each Object.keys(kind) as s (s)}<StatusBadge status={s} map={kind} />{/each}
 		</div>
 	</Case>
 
 	<Case
-		title="A second domain, the same pill"
-		note="The named variation is the map and nothing else — geometry and tones cannot drift between domains."
+		title="A status the app does not know, and none"
+		note="An unknown one shows as it came, in grey, so nothing is hidden. Without a status there is no badge."
 	>
-		<div class="flex flex-wrap items-center gap-2">
-			<StatusBadge status="guest" map={memberMap} />
-			<StatusBadge status="member" map={memberMap} />
-			<StatusBadge status="expiring" map={memberMap} />
-			<StatusBadge status="banned" map={memberMap} />
+		<div class="flex flex-wrap items-center gap-3 text-sm">
+			<StatusBadge status="quarantined" map={loanStatusMap} />
+			<span>No badge follows:</span>
+			<StatusBadge status={null} map={loanStatusMap} />
+		</div>
+	</Case>
+
+	<Case title="Tags" note="Plain words, never pressed. A long one is cut off at the width it has.">
+		<div class="flex max-w-64 flex-wrap items-center gap-1.5">
+			<Tag label="Oak" /><Tag label="24 mm" />
+			<Tag label="Air-dried for at least three years before it was cut" />
 		</div>
 	</Case>
 
 	<Case
-		title="Unknown status"
-		note="A map miss shows the RAW value on neutral — show the data, never hide it. The tell for a stale map after a backend adds a status."
+		title="Chips"
+		note="They open something, they can be taken away, or both, as two buttons. On a touch screen they are larger."
 	>
-		<StatusBadge status="quarantined" map={loanStatusMap} />
-	</Case>
-
-	<Case
-		title="No status"
-		note="null renders nothing — a badge is optional information, not a required column (stibu's DocumentRoleBadge rule). The frame here is empty on purpose."
-	>
-		<StatusBadge status={null} map={loanStatusMap} />
-	</Case>
-
-	<Case
-		title="In a row: the resolved form"
-		note="derive passes resolveStatus(map, status) into Row.badge — resolved data, not a component, because a windowed list renders thousands. Same classes, same result."
-	>
-		<div class="flex items-center gap-3 rounded-md border border-border px-3 py-2">
-			<span class="min-w-0 flex-1 truncate text-sm">The Dispossessed</span>
-			<!-- Surface.List renders Row.badge from the same class source, so this
-			     is exactly what a real row shows. -->
-			<StatusBadge status="out" map={loanStatusMap} />
+		<div class="flex flex-wrap items-center gap-1.5 text-sm">
+			<Chip label="Opens a page" href="/gallery/badge" />
+			<Chip label="Opened {opened} times" onclick={() => opened++} />
+			<Chip label="Can go" onremove={() => {}} />
+			<Chip label="Both" icon="document" href="/gallery/badge" onremove={() => {}} />
+			<Chip label="Off" onclick={() => {}} onremove={() => {}} disabled />
 		</div>
 	</Case>
-</div>
+
+	<Case
+		title="Taking away and adding"
+		note="Remove some with the keyboard: it moves on to the chip that takes the place. Adding offers only who is not there yet, and the button goes when nobody is left."
+	>
+		<Chips
+			label="Working on it"
+			items={crew}
+			onremove={(key) => (crew = crew.filter((c) => c.key !== key))}
+			add={{
+				label: 'Add someone',
+				options: others,
+				onpick: (key) => (crew = [...crew, everyone.find((p) => p.key === key)!])
+			}}
+		/>
+	</Case>
+
+	<Case title="None">
+		<div class="grid gap-2">
+			<Chips items={[]} label="Materials" />
+			<Chips items={[]} label="Materials" empty="No material is linked" />
+		</div>
+	</Case>
+</Page>

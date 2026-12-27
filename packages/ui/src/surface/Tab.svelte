@@ -17,6 +17,7 @@
 	 * compare tab went unreachable by `End`.
 	 */
 	import type { Snippet } from 'svelte';
+	import { scrollToElement } from '../scroll/index.js';
 
 	let {
 		active = false,
@@ -49,6 +50,9 @@
 		actions?: Snippet;
 		children: Snippet;
 	} = $props();
+
+	/** Not state: nothing is drawn from it. */
+	let opened = false;
 </script>
 
 <!-- The attachment reads `active`, so a tab brought forward by ANY route —
@@ -62,7 +66,8 @@
 		? 'border-border border-b-card bg-card'
 		: 'border-transparent text-muted-foreground hover:text-foreground'}"
 	{@attach (node) => {
-		if (active) node.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+		if (active) scrollToElement(node, { move: opened ? 'smooth' : 'jump' });
+		opened = true;
 	}}
 >
 	<button
@@ -71,8 +76,9 @@
 		aria-selected={active}
 		tabindex={focusable ? 0 : -1}
 		data-tab-key={tabKey}
-		{title}
-		class="h-9 max-w-48 truncate px-3 text-sm {muted ? 'italic' : ''}"
+		aria-keyshortcuts={actions ? 'Delete' : undefined}
+		data-tip={title}
+		class="h-(--control) max-w-48 truncate px-3 text-sm {muted ? 'italic' : ''}"
 		{onclick}
 		{onauxclick}
 		{onmousedown}
@@ -80,6 +86,7 @@
 		{@render children()}
 	</button>
 	{#if actions}
-		{@render actions()}
+		<!-- For the mouse: a tab list holds tabs only, and the keys do the same. -->
+		<span class="flex items-center" aria-hidden="true">{@render actions()}</span>
 	{/if}
 </div>

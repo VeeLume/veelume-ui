@@ -71,7 +71,7 @@ its name to `src/names.js` and its props to `types/index.d.ts`, then extend the 
 
 ## Not bridged yet
 
-- **Snippet children** beyond text: Surface, Expand, dialog bodies, Bar slots. Needs a bridge
+- **Snippet children** beyond text: Surface, dialog bodies, Bar slots. Needs a bridge
   that renders React children into a snippet's target.
 - **SvelteKit imports**: Shell, Settings and browse state import `$app/state` / `$app/navigation`.
   Needs an `$app` shim (a static `page`, a no-op `goto`) aliased in `vite.config.js`. Worth having

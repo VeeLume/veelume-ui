@@ -19,6 +19,11 @@ export function setSurfaceContext(surface: Surface<any, any>): void {
 	setContext(SURFACE, surface);
 }
 
+/** For a part that also works without a surface around it. */
+export function peekSurfaceContext<R extends Row = Row>(): Surface<any, R> | undefined {
+	return getContext<Surface<any, R> | undefined>(SURFACE);
+}
+
 export function getSurfaceContext<R extends Row = Row>(): Surface<any, R> {
 	const ctx = getContext<Surface<any, R> | undefined>(SURFACE);
 	if (!ctx) {

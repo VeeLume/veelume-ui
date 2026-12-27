@@ -5,24 +5,28 @@
  */
 
 import type { Component, ComponentType } from 'svelte';
+import type { IconName } from '../icon/meanings.js';
 
 /**
- * Deliberately admits both component eras: lucide-svelte still ships
- * Svelte-4-style class components (`ComponentType`) while other icon sets ship
- * runes-era ones. A kit that accepted only one would be choosing the app's icon
- * library for it.
+ * What every `icon` prop takes: a meaning the kit draws (`'delete'`), or the
+ * app's own component for what only that app has.
  *
- * Rendering casts to the runes form — see `IconOf` — because a union is not
- * constructable in a template.
+ * Both component eras are admitted: lucide-svelte ships Svelte 4 classes
+ * (`ComponentType`), others ship runes-era components.
  */
-export type Icon = Component<Record<string, unknown>> | ComponentType;
+export type Icon = IconName | Component<Record<string, unknown>> | ComponentType;
 
-/** The narrowing the templates use. Contained here rather than repeated. */
+/** For `Icon.svelte` alone: a union of components cannot be rendered as is. */
 export type IconOf = Component<Record<string, unknown>>;
 
 /**
- * Exactly four tones appear across the fleet; a fifth is a design decision,
- * not a prop. Lives here rather than in `badge/` because the L1 `Row` type
- * carries a resolved tone — the type spine must not import an L2 module.
+ * What a colour means. Lives here rather than in `badge/` because the L1 `Row`
+ * type carries a tone, and the type spine must not import an L2 module.
  */
-export type StatusTone = 'primary' | 'neutral' | 'success' | 'warning' | 'destructive';
+export type StatusTone = 'primary' | 'neutral' | 'success' | 'warning' | 'destructive' | 'info';
+
+/**
+ * A status, or a colour of the app's own by the name its theme gives it
+ * (`hue-wood`, from `veelume-theme --extra wood=60`), for a category.
+ */
+export type Tone = StatusTone | `hue-${string}`;

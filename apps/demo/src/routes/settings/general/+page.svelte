@@ -23,7 +23,7 @@
 			label="Re-run setup"
 			hint="The Wizard's other host: the same flow the first launch shows."
 		>
-			<Button variant="outline" onclick={() => (setupOpen = true)}>Run setup</Button>
+			<Button variant="secondary" onclick={() => (setupOpen = true)}>Run setup</Button>
 		</Settings.Row>
 	</Settings.Section>
 </Settings.Page>

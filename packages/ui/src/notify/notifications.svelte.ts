@@ -19,9 +19,17 @@
  * one funnel per app, and two stores would mean two bells disagreeing.
  */
 
+import type { IconName } from '../icon/meanings.js';
+import { createOffer, type Offer } from './undo.js';
+
 export type NotifLevel = 'info' | 'success' | 'warning' | 'error';
 
-export type NotifAction = { label: string; href: string };
+/** Where it leads, or what it does. The center keeps it, so what it does has
+ *  to be possible later as well; what is only possible for a moment is an
+ *  `offerUndo`. */
+export type NotifAction = { label: string } & (
+	{ href: string; onclick?: undefined } | { onclick: () => void; href?: undefined }
+);
 
 export type NotifInput = {
 	level: NotifLevel;
@@ -128,6 +136,44 @@ export function ingest(
 	return n;
 }
 
+// ── undo ────────────────────────────────────────────────────────────────────
+
+export type UndoOffer = Offer & { id: string; title: string };
+
+let offers = $state.raw<UndoOffer[]>([]);
+
+/** What the toasts still offer to take back. */
+export const undoOffers = {
+	get items() {
+		return offers;
+	}
+};
+
+/**
+ * Says what was just done and offers to take it back, for as long as the toast
+ * is there. For small things; what cannot be taken back, or would be a loss, is
+ * asked about first (`ConfirmDialog`). Which of the two is the app's to decide,
+ * for each action.
+ *
+ * Hide the thing at once and do the real deletion in `done`, or do it at once
+ * and restore it in `undo`. Exactly one of the two is called. `done` also runs
+ * when the page is closed, so nothing is left half deleted.
+ *
+ * It is not kept in the center: later there would be nothing to take back.
+ */
+export function offerUndo(input: { title: string; undo: () => void; done?: () => void }): {
+	close: () => void;
+} {
+	const id = `u${counter++}`;
+	const leave = () => (offers = offers.filter((o) => o.id !== id));
+	const offer = createOffer({
+		undo: () => (leave(), input.undo()),
+		done: () => (leave(), input.done?.())
+	});
+	offers = [{ ...offer, id, title: input.title }, ...offers];
+	return { close: offer.close };
+}
+
 export function dismiss(id: string) {
 	items = items.filter((n) => n.id !== id);
 }
@@ -142,26 +188,18 @@ export function clearAll() {
 	items = [];
 }
 
-/**
- * Level accents for the two surfaces — one source so a toast and a center
- * row can never disagree about what an error looks like. Same palette logic
- * as StatusBadge: tokens throughout, `warning` via the pair the kit's own
- * `styles.css` maps.
- */
-export const notifLevelClass: Record<NotifLevel, { accent: string; glyph: string }> = {
-	info: { accent: 'border-l-border', glyph: 'text-muted-foreground' },
-	success: { accent: 'border-l-primary', glyph: 'text-primary' },
-	warning: {
-		accent: 'border-l-warning',
-		glyph: 'text-warning'
-	},
-	error: { accent: 'border-l-destructive', glyph: 'text-destructive' }
+/** One source, so a toast and a center row agree on what an error looks like. */
+export const notifLevelClass: Record<NotifLevel, string> = {
+	info: 'text-info',
+	success: 'text-success',
+	warning: 'text-warning',
+	error: 'text-destructive'
 };
 
-/** Text glyphs, not an icon dependency — the donors' choice, kept. */
-export const notifGlyph: Record<NotifLevel, string> = {
-	info: '•',
-	success: '✓',
-	warning: '!',
-	error: '✕'
+/** Drawn solid: a status is told apart by its shape as well as its colour. */
+export const notifIcon: Record<NotifLevel, IconName> = {
+	info: 'info',
+	success: 'success',
+	warning: 'warning',
+	error: 'failed'
 };

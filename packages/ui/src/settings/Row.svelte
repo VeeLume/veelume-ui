@@ -29,7 +29,7 @@
 
 <div
 	class="flex w-full flex-wrap items-center justify-between gap-x-8 gap-y-2"
-	style="min-height: var(--density-target)"
+	style="min-height: var(--control)"
 >
 	<!-- min-w is the wrap trigger: the label refuses to shrink below it, so a
 	     control that would crowd it moves to its own line instead. -->
@@ -39,7 +39,7 @@
 			<span class="block text-xs text-muted-foreground">{hint}</span>
 		{/if}
 	</span>
-	<span class="flex shrink-0 items-center">
+	<span class="flex max-w-full shrink-0 flex-wrap items-center gap-y-2">
 		{@render children()}
 	</span>
 </div>

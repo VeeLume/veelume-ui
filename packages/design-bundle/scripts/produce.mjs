@@ -185,7 +185,7 @@ for (const d of decls) {
 		extras.push(`${d.name}: ${d.value}`);
 	} else if (/^radius/.test(name) && LENGTH.test(d.value))
 		tokens.radius.push({ ...entry, value: d.value });
-	else if (/^(space|gap|pad|content-pad|density)/.test(name) && LENGTH.test(d.value))
+	else if (/^(space|gap|pad|content-pad|control|row|bar|icon)/.test(name) && LENGTH.test(d.value))
 		tokens.spacing.push({ ...entry, value: d.value });
 	else if (/^shadow/.test(name) && !/var\(/.test(d.value))
 		tokens.shadow.push({ ...entry, value: d.value });

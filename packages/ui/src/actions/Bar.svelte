@@ -1,24 +1,32 @@
 <script lang="ts">
 	/**
-	 * The bar geometry, in exactly one place.
-	 *
-	 * `Surface.ListHeader`, `DetailHeader` and `Surface.Toolbar` are peers — same
-	 * 56px height, same `px-3` inset, same 36px controls — so nothing shifts when
-	 * you move between a list and a record. stibu states the contract in both of
-	 * its headers ("same 56px bar, same 36px controls as the list header") and
-	 * enforces it with a comment in two files.
-	 *
-	 * ⚑ A comment is not an enforcement mechanism: this kit's copy drifted by 13px
-	 * before anyone measured it. There is now one class string, so the peers
-	 * cannot disagree — the parity is structural rather than remembered.
+	 * The bar at the top of a list, a record or a page: one height, one inset, so
+	 * nothing shifts when you move between them. A control sits centred in it with
+	 * the same space above, below and beside it, and a title lines up with the
+	 * page's content under it (`.vk-bar` in styles.css).
 	 */
 	import type { Snippet } from 'svelte';
 
-	let { class: klass = '', children }: { class?: string; children: Snippet } = $props();
+	let {
+		line = true,
+		element = $bindable(null),
+		class: klass = '',
+		children
+	}: {
+		/** The line under it. Off when a second row belongs to the same header. */
+		line?: boolean;
+		/** The bar itself. */
+		element?: HTMLElement | null;
+		class?: string;
+		children: Snippet;
+	} = $props();
 </script>
 
 <header
-	class="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background px-3 {klass}"
+	bind:this={element}
+	class="vk-bar flex h-(--bar) shrink-0 items-center gap-2 px-(--pad) {line
+		? 'border-b border-border'
+		: ''} {klass}"
 >
 	{@render children()}
 </header>

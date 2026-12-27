@@ -6,17 +6,28 @@
 	 * only — the notification lives on in the center, which is the whole
 	 * two-surfaces-one-list contract.
 	 *
+	 * Offers to undo stand in the same stack. They are over once their toast is
+	 * gone, so this component ends them, also when the page closes.
+	 *
+	 * Nothing fades while the pointer or the keyboard is on the stack; after
+	 * that the time starts anew. What can be undone stays longer than what is only
+	 * told, and nothing goes by itself for a user who chose so (`access.messages`).
+	 *
 	 * Mount once, in the root layout. `item` replaces a toast's rendering;
 	 * the stack, its policy and its timers stay the kit's.
 	 */
+	import { access } from '../access/index.svelte.js';
+	import Button from '../actions/Button.svelte';
+	import Icon from '../icon/Icon.svelte';
 	import { onMount } from 'svelte';
 	import type { Snippet } from 'svelte';
 	import { getKitContext } from '../context/index.js';
 	import {
 		notifications,
 		isSticky,
-		notifGlyph,
+		notifIcon,
 		notifLevelClass,
+		undoOffers,
 		type Notification
 	} from './notifications.svelte.js';
 
@@ -29,14 +40,14 @@
 		autoDismissMs?: number;
 		/** Replaces a toast's rendering. Call `dismiss` to close it. */
 		item?: Snippet<[{ notification: Notification; dismiss: () => void }]>;
-		/** Repositions the stack — bottom-right is the default. */
+		/** Repositions the stack. The default is the bottom right, on a phone right
+		 *  above the bottom bar. */
 		class?: string;
 	} = $props();
 
 	const kit = getKitContext();
 
-	type ActiveToast = { n: Notification; timer?: ReturnType<typeof setTimeout> };
-	let active = $state<ActiveToast[]>([]);
+	let active = $state<Notification[]>([]);
 	const seen = new Set<string>();
 	let ready = false;
 
@@ -45,8 +56,11 @@
 		// the center and the badge, not to a wall of stale toasts.
 		for (const n of notifications.items) seen.add(n.id);
 		ready = true;
+		const end = () => undoOffers.items.forEach((o) => o.close());
+		window.addEventListener('pagehide', end);
 		return () => {
-			for (const t of active) if (t.timer) clearTimeout(t.timer);
+			window.removeEventListener('pagehide', end);
+			end();
 		};
 	});
 
@@ -56,74 +70,129 @@
 		for (const n of list) {
 			if (seen.has(n.id)) continue;
 			seen.add(n.id);
-			if (!n.popToast) continue;
-			const t: ActiveToast = { n };
-			if (!isSticky(n.level)) {
-				t.timer = setTimeout(() => remove(n.id), autoDismissMs);
-			}
-			active = [t, ...active];
+			if (n.popToast) active = [n, ...active];
 		}
 	});
 
-	function remove(id: string) {
-		const t = active.find((a) => a.n.id === id);
-		if (t?.timer) clearTimeout(t.timer);
-		active = active.filter((a) => a.n.id !== id);
+	const remove = (id: string) => (active = active.filter((n) => n.id !== id));
+
+	function closeAll() {
+		active = [];
+		undoOffers.items.forEach((o) => o.close());
 	}
+
+	// ── time ────────────────────────────────────────────────────────────────
+	let pointed = $state(false);
+	let focused = $state(false);
+	const held = $derived(pointed || focused);
+	/** To read what was done, decide, and get there. */
+	const UNDO_MS = 15_000;
+
+	/** On a toast that goes by itself: closes it, unless the stack is held. */
+	const fades = (close: () => void, after: number) => () => {
+		if (held || access.messages === 'stay') return;
+		const timer = setTimeout(close, after);
+		return () => clearTimeout(timer);
+	};
+
+	// The stack can go from under the pointer, which then never leaves it.
+	const count = $derived(active.length + undoOffers.items.length);
+	$effect(() => {
+		if (count === 0) pointed = focused = false;
+	});
+
+	/** Where the keyboard came from. A toast that is answered is gone, and the focus
+	 *  with it, so it goes back there. */
+	let from: HTMLElement | null = null;
+	$effect(() => {
+		void count;
+		if (from?.isConnected && document.activeElement === document.body) {
+			from.focus({ preventScroll: true });
+			from = null;
+		}
+	});
+
+	const frame =
+		'pointer-events-auto flex shrink-0 gap-2 rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground shadow-lg';
 </script>
 
-{#if active.length > 0}
-	<div
-		class="fixed right-4 bottom-4 z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2 {klass}"
+{#snippet close(onclick: () => void)}
+	<button
+		type="button"
+		class="vk-control grid size-6 shrink-0 place-items-center rounded-sm text-muted-foreground
+		       transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring
+		       focus-visible:outline-none"
+		aria-label={kit.labels.dismiss()}
+		{onclick}><Icon icon="close" /></button
 	>
-		{#each active as t (t.n.id)}
-			{#if item}
-				{@render item({ notification: t.n, dismiss: () => remove(t.n.id) })}
-			{:else}
-				<div
-					role="status"
-					class="flex items-start gap-2 rounded-lg border border-l-[3px] border-border bg-card
-					       p-3 shadow-lg {notifLevelClass[t.n.level].accent}"
-				>
-					<span
-						class="w-4 shrink-0 text-center text-sm font-bold {notifLevelClass[t.n.level].glyph}"
-						aria-hidden="true">{notifGlyph[t.n.level]}</span
-					>
-					<div class="min-w-0 flex-1">
-						<p class="text-sm font-semibold">{t.n.title}</p>
-						{#if t.n.body}
-							<p class="text-xs text-muted-foreground">{t.n.body}</p>
-						{/if}
-						{#if t.n.action}
-							<a
-								href={t.n.action.href}
-								class="mt-1 inline-block text-xs font-medium text-primary underline-offset-2 hover:underline"
-								onclick={() => remove(t.n.id)}
-							>
-								{t.n.action.label} →
-							</a>
-						{/if}
-					</div>
-					<button
-						type="button"
-						class="shrink-0 rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground"
-						aria-label={kit.labels.dismiss()}
-						onclick={() => remove(t.n.id)}
-					>
-						<svg
-							viewBox="0 0 16 16"
-							class="size-3.5"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.6"
-							stroke-linecap="round"
-							aria-hidden="true"
+{/snippet}
+
+<!-- Always there, also empty: a screen reader only reads what is added to a region it
+     already knows. -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div
+	data-region={count > 0 ? '' : undefined}
+	aria-live="polite"
+	class="pointer-events-none fixed right-0 bottom-0 z-50 flex max-h-dvh w-96 max-w-full flex-col
+	       gap-2 overflow-y-auto overscroll-contain p-4
+		       max-md:pb-[calc(4.5rem+env(safe-area-inset-bottom))] {klass}"
+	onpointerenter={() => (pointed = true)}
+	onpointerleave={() => (pointed = false)}
+	onfocusin={(e) => {
+		focused = true;
+		const before = e.relatedTarget as HTMLElement | null;
+		if (before && !e.currentTarget.contains(before)) from = before;
+	}}
+	onfocusout={() => (focused = false)}
+>
+	{#if count > 2}
+		<div class="pointer-events-auto shrink-0 self-end rounded-md bg-popover shadow-md">
+			<Button variant="secondary" onclick={closeAll}>{kit.labels.closeAll()}</Button>
+		</div>
+	{/if}
+	{#each undoOffers.items as offer (offer.id)}
+		<div
+			class="{frame} items-center"
+			{@attach fades(offer.close, Math.max(UNDO_MS, autoDismissMs))}
+		>
+			<Icon icon="success" weight="fill" class="text-success" />
+			<p class="min-w-0 flex-1 wrap-break-word">{offer.title}</p>
+			<Button variant="secondary" onclick={offer.undo}>{kit.labels.undo()}</Button>
+			{@render close(offer.close)}
+		</div>
+	{/each}
+	{#each active as n (n.id)}
+		{#if item}
+			<div
+				class="pointer-events-auto"
+				{@attach isSticky(n.level) ? () => {} : fades(() => remove(n.id), autoDismissMs)}
+			>
+				{@render item({ notification: n, dismiss: () => remove(n.id) })}
+			</div>
+		{:else}
+			<div
+				class="{frame} items-start"
+				{@attach isSticky(n.level) ? () => {} : fades(() => remove(n.id), autoDismissMs)}
+			>
+				<Icon icon={notifIcon[n.level]} weight="fill" class="mt-1 {notifLevelClass[n.level]}" />
+				<div class="min-w-0 flex-1 py-0.5 wrap-break-word">
+					<p class="font-semibold">{n.title}</p>
+					{#if n.body}<p class="text-xs text-muted-foreground">{n.body}</p>{/if}
+					{#if n.action}
+						{@const action = n.action}
+						<Button
+							variant="secondary"
+							class="mt-2"
+							href={action.href}
+							onclick={() => {
+								remove(n.id);
+								action.onclick?.();
+							}}>{action.label}</Button
 						>
-							<path d="m4 4 8 8m0-8-8 8" />
-						</svg>
-					</button>
+					{/if}
 				</div>
-			{/if}
-		{/each}
-	</div>
-{/if}
+				{@render close(() => remove(n.id))}
+			</div>
+		{/if}
+	{/each}
+</div>
