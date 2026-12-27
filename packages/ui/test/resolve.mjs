@@ -19,7 +19,7 @@ registerHooks({
 	load(url, context, next) {
 		if (!url.endsWith('.svelte.ts')) return next(url, context);
 		const file = fileURLToPath(url);
-		const source = stripTypeScriptTypes(readFileSync(file, 'utf8'), { mode: 'transform' });
+		const source = stripTypeScriptTypes(readFileSync(file, 'utf8'));
 		const { js } = compileModule(source, { generate: 'client', filename: file });
 		return { format: 'module', shortCircuit: true, source: js.code };
 	}
