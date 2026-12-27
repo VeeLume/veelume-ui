@@ -118,60 +118,60 @@
 	>
 {/snippet}
 
-{#if count > 0}
-	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div
-		data-region
-		class="fixed right-4 bottom-4 z-50 flex w-88 max-w-[calc(100vw-2rem)] flex-col gap-2
+<!-- Always there, also empty: a screen reader only reads what is added to a region it
+     already knows. -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div
+	data-region={count > 0 ? '' : undefined}
+	aria-live="polite"
+	class="fixed right-4 bottom-4 z-50 flex w-88 max-w-[calc(100vw-2rem)] flex-col gap-2
 		       max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] {klass}"
-		onpointerenter={() => (pointed = true)}
-		onpointerleave={() => (pointed = false)}
-		onfocusin={(e) => {
-			focused = true;
-			const before = e.relatedTarget as HTMLElement | null;
-			if (before && !e.currentTarget.contains(before)) from = before;
-		}}
-		onfocusout={() => (focused = false)}
-	>
-		{#each undoOffers.items as offer (offer.id)}
-			<div role="status" class="{frame} items-center" {@attach fades(offer.close)}>
-				<Icon icon="success" weight="fill" class="text-success" />
-				<p class="min-w-0 flex-1 wrap-break-word">{offer.title}</p>
-				<Button variant="secondary" onclick={offer.undo}>{kit.labels.undo()}</Button>
-				{@render close(offer.close)}
+	onpointerenter={() => (pointed = true)}
+	onpointerleave={() => (pointed = false)}
+	onfocusin={(e) => {
+		focused = true;
+		const before = e.relatedTarget as HTMLElement | null;
+		if (before && !e.currentTarget.contains(before)) from = before;
+	}}
+	onfocusout={() => (focused = false)}
+>
+	{#each undoOffers.items as offer (offer.id)}
+		<div class="{frame} items-center" {@attach fades(offer.close)}>
+			<Icon icon="success" weight="fill" class="text-success" />
+			<p class="min-w-0 flex-1 wrap-break-word">{offer.title}</p>
+			<Button variant="secondary" onclick={offer.undo}>{kit.labels.undo()}</Button>
+			{@render close(offer.close)}
+		</div>
+	{/each}
+	{#each active as n (n.id)}
+		{#if item}
+			<div {@attach isSticky(n.level) ? () => {} : fades(() => remove(n.id))}>
+				{@render item({ notification: n, dismiss: () => remove(n.id) })}
 			</div>
-		{/each}
-		{#each active as n (n.id)}
-			{#if item}
-				<div {@attach isSticky(n.level) ? () => {} : fades(() => remove(n.id))}>
-					{@render item({ notification: n, dismiss: () => remove(n.id) })}
+		{:else}
+			<div
+				class="{frame} items-start"
+				{@attach isSticky(n.level) ? () => {} : fades(() => remove(n.id))}
+			>
+				<Icon icon={notifIcon[n.level]} weight="fill" class="mt-1 {notifLevelClass[n.level]}" />
+				<div class="min-w-0 flex-1 py-0.5 wrap-break-word">
+					<p class="font-semibold">{n.title}</p>
+					{#if n.body}<p class="text-xs text-muted-foreground">{n.body}</p>{/if}
+					{#if n.action}
+						{@const action = n.action}
+						<Button
+							variant="secondary"
+							class="mt-2"
+							href={action.href}
+							onclick={() => {
+								remove(n.id);
+								action.onclick?.();
+							}}>{action.label}</Button
+						>
+					{/if}
 				</div>
-			{:else}
-				<div
-					role="status"
-					class="{frame} items-start"
-					{@attach isSticky(n.level) ? () => {} : fades(() => remove(n.id))}
-				>
-					<Icon icon={notifIcon[n.level]} weight="fill" class="mt-1 {notifLevelClass[n.level]}" />
-					<div class="min-w-0 flex-1 py-0.5 wrap-break-word">
-						<p class="font-semibold">{n.title}</p>
-						{#if n.body}<p class="text-xs text-muted-foreground">{n.body}</p>{/if}
-						{#if n.action}
-							{@const action = n.action}
-							<Button
-								variant="secondary"
-								class="mt-2"
-								href={action.href}
-								onclick={() => {
-									remove(n.id);
-									action.onclick?.();
-								}}>{action.label}</Button
-							>
-						{/if}
-					</div>
-					{@render close(() => remove(n.id))}
-				</div>
-			{/if}
-		{/each}
-	</div>
-{/if}
+				{@render close(() => remove(n.id))}
+			</div>
+		{/if}
+	{/each}
+</div>

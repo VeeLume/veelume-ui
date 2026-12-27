@@ -8,6 +8,7 @@
 	 * `Wizard`.
 	 */
 	import { getKitContext } from '../context/index.js';
+	import { breakpoints } from '../theme/breakpoints.svelte.js';
 	import { fillOf } from '../theme/tones.js';
 	import type { Tone } from '../theme/types.js';
 	import { stepFills, type ProgressStep } from './types.js';
@@ -43,7 +44,7 @@
 	const look = $derived(fillOf(tone));
 	const at = $derived(Math.min(Math.max(current, 0), steps.length - 1));
 	const place = $derived(kit.labels.stepCount({ step: at + 1, total: steps.length }));
-	const roomy = $derived(width === 0 || width / steps.length >= ROOM);
+	const roomy = $derived(width === 0 || breakpoints.room(width) / steps.length >= ROOM);
 </script>
 
 {#if steps.length}
@@ -67,6 +68,7 @@
 					>
 						<div
 							class="h-full {look.class}"
+							data-fill
 							style="width:{fills[i] * 100}%;{look.style ?? ''}"
 						></div>
 					</div>

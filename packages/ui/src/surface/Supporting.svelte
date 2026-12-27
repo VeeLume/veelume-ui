@@ -42,6 +42,7 @@
 	import { tick } from 'svelte';
 	import Bar from '../actions/Bar.svelte';
 	import { getKitContext } from '../context/index.js';
+	import { breakpoints } from '../theme/breakpoints.svelte.js';
 	import PanelIcon from './PanelIcon.svelte';
 	import type { Scroller } from '../scroll/index.js';
 
@@ -109,7 +110,7 @@
 	let box = $state(0);
 	// 0 before the first measure: assume the common desktop case rather than
 	// flashing a sheet layout and jumping (the breakpoints store's reasoning).
-	const docked = $derived(box === 0 || box >= DOCK_MIN);
+	const docked = $derived(box === 0 || breakpoints.room(box) >= DOCK_MIN);
 
 	const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 	const maxPane = $derived(Math.max(PANE_MIN, box - MAIN_MIN));

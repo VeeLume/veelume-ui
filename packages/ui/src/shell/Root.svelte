@@ -8,12 +8,14 @@
 	 * same context) and keeps every piece it did not replace in sync.
 	 */
 	import { onMount, type Snippet } from 'svelte';
+	import { getKitContext } from '../context/index.js';
+	import { nameDocument } from '../page/title.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { bindShortcut, kitKeys } from '../keys/index.js';
 	import { shortcutsPath } from '../settings/types.js';
 	import type { NavGroup } from './types.js';
-	import { createShellContext, setShellContext } from './context.svelte.js';
+	import { createShellContext, peekShellContext, setShellContext } from './context.svelte.js';
 
 	let {
 		groups,
@@ -36,16 +38,30 @@
 		children: Snippet;
 	} = $props();
 
-	setShellContext(
-		createShellContext({
-			groups: () => groups,
-			activePath: () => activePath,
-			settings: () => settings,
-			route: () => page.url.pathname,
-			// svelte-ignore state_referenced_locally
-			foldKey
-		})
+	const kit = getKitContext();
+	/** The app's own frame, not one inside a page. */
+	const outermost = !peekShellContext();
+	const shell = createShellContext({
+		groups: () => groups,
+		activePath: () => activePath,
+		settings: () => settings,
+		route: () => page.url.pathname,
+		// svelte-ignore state_referenced_locally
+		foldKey
+	});
+	setShellContext(shell);
+
+	// A screen reader picks its voice by the language, and hyphens and quotes follow it.
+	$effect(() => {
+		if (outermost) document.documentElement.lang = kit.messageLocale;
+	});
+	const place = $derived(
+		(shell.current.page ?? shell.current.section)?.label ??
+			(settings && (activePath ?? page.url.pathname).startsWith(settings)
+				? kit.labels.settings()
+				: undefined)
 	);
+	$effect(() => (outermost && place ? nameDocument(place, 0) : undefined));
 
 	onMount(() => {
 		const open = (path: string | null) => {

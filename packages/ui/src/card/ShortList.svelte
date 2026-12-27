@@ -18,6 +18,7 @@
 	import { tintOf } from '../theme/tones.js';
 	import { fills } from './fill.js';
 	import { cut, fitting } from './types.js';
+	import { sizeOf } from '../theme/size.js';
 
 	let {
 		rows,
@@ -60,7 +61,7 @@
 		list.style.flex = 'none';
 		const row = Math.max(...[...list.children].map((li) => li.getBoundingClientRect().height));
 		list.style.flex = '';
-		high = { row, last: parseFloat(getComputedStyle(list).getPropertyValue('--row')) || row };
+		high = { row, last: sizeOf(list, '--row') || row };
 	});
 	const few = $derived(
 		full ? rows.slice(0, fitting(room, high.row, high.last, rows.length, all)) : cut(rows, limit)

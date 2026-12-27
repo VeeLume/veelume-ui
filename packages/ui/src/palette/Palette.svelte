@@ -191,51 +191,48 @@
 			onkeydown={key}
 		/>
 	</div>
-	<div
-		id="{uid}-list"
-		role="listbox"
-		aria-label={kit.labels.searchAll()}
-		class="min-h-0 flex-1 overflow-y-auto p-1 pb-2"
-	>
-		{#each groups as group (group.kind)}
-			<div role="group" aria-label={group.kind}>
-				<div
-					class="px-2.5 pt-2.5 pb-1 text-xs font-medium text-muted-foreground"
-					aria-hidden="true"
-				>
-					{group.kind}
-				</div>
-				{#each group.items as item (item.key)}
-					{@const i = flat.indexOf(item)}
-					<!-- svelte-ignore a11y_click_events_have_key_events -->
+	<div class="min-h-0 flex-1 overflow-y-auto p-1 pb-2">
+		<div id="{uid}-list" role="listbox" aria-label={kit.labels.searchAll()}>
+			{#each groups as group (group.kind)}
+				<div role="group" aria-label={group.kind}>
 					<div
-						id="{uid}-{i}"
-						role="option"
-						tabindex="-1"
-						aria-selected={i === active}
-						class="flex min-h-(--control) cursor-pointer items-center gap-2.5 rounded-sm px-2.5 text-sm
-						       {i === active ? 'bg-muted' : ''}"
-						onpointermove={() => (chosen = item.key)}
-						onclick={() => void pick(item)}
+						class="px-2.5 pt-2.5 pb-1 text-xs font-medium text-muted-foreground"
+						aria-hidden="true"
 					>
-						{#if item.icon}
-							<Icon icon={item.icon} class="text-muted-foreground" />
-						{:else}
-							<span class="size-(--icon) shrink-0"></span>
-						{/if}
-						<span class="max-w-[70%] shrink-0 truncate">{item.label}</span>
-						{#if item.detail}
-							<span class="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-								{item.detail}
-							</span>
-						{/if}
-						{#if item.keys}
-							<Keys keys={item.keys} class="ml-auto pl-3 text-muted-foreground max-sm:hidden" />
-						{/if}
+						{group.kind}
 					</div>
-				{/each}
-			</div>
-		{/each}
+					{#each group.items as item (item.key)}
+						{@const i = flat.indexOf(item)}
+						<!-- svelte-ignore a11y_click_events_have_key_events -->
+						<div
+							id="{uid}-{i}"
+							role="option"
+							tabindex="-1"
+							aria-selected={i === active}
+							class="flex min-h-(--control) cursor-pointer items-center gap-2.5 rounded-sm px-2.5 text-sm
+						       {i === active ? 'bg-muted' : ''}"
+							onpointermove={() => (chosen = item.key)}
+							onclick={() => void pick(item)}
+						>
+							{#if item.icon}
+								<Icon icon={item.icon} class="text-muted-foreground" />
+							{:else}
+								<span class="size-(--icon) shrink-0"></span>
+							{/if}
+							<span class="max-w-[70%] shrink-0 truncate">{item.label}</span>
+							{#if item.detail}
+								<span class="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+									{item.detail}
+								</span>
+							{/if}
+							{#if item.keys}
+								<Keys keys={item.keys} class="ml-auto pl-3 text-muted-foreground max-sm:hidden" />
+							{/if}
+						</div>
+					{/each}
+				</div>
+			{/each}
+		</div>
 		<div role="status">
 			{#if lookup.state === 'searching' && records}
 				<p class="flex items-center gap-2 px-2.5 py-2 text-sm text-muted-foreground">

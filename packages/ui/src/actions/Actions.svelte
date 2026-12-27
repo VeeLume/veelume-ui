@@ -45,7 +45,7 @@
 	/** Below it the labels collapse: Tailwind's `sm`. */
 	const PHONE = 640;
 	/** A lone icon, at its largest. */
-	const ICON = 40;
+	const ICON = $derived(40 * breakpoints.scale);
 	const room = peekActionRoom();
 	const left = $derived(breakpoints.width < PHONE ? room?.() : undefined);
 	let primaryWidth = $state(0);
@@ -56,7 +56,7 @@
 				left,
 				primaryWidth,
 				// One without an icon keeps its words, at about 8 px a letter.
-				secondary.map((a) => (a.icon ? ICON : a.label.length * 8 + 24)),
+				secondary.map((a) => (a.icon ? ICON : a.label.length * 8 * breakpoints.scale + 24)),
 				overflow.length ? ICON : 0
 			)
 	);

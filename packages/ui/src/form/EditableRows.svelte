@@ -18,6 +18,7 @@
 	 */
 	import Button from '../actions/Button.svelte';
 	import { getKitContext } from '../context/index.js';
+	import { breakpoints } from '../theme/breakpoints.svelte.js';
 	import Icon from '../icon/Icon.svelte';
 	import type { Checks } from './draft.js';
 	import { createReorder } from '../reorder/index.svelte.js';
@@ -98,7 +99,7 @@
 	const NARROW = 560;
 	let width = $state(0);
 	// A row being typed in the table is not taken away by a narrower window.
-	const narrow = $derived(width > 0 && width < NARROW && !adding);
+	const narrow = $derived(width > 0 && breakpoints.room(width) < NARROW && !adding);
 
 	/** The row in the sheet: one of the list by its key, or a new one. */
 	let open = $state.raw<{ key: string } | { fresh: T } | null>(null);

@@ -18,6 +18,8 @@ export type LabelBag = {
 	search: () => string;
 	/** Trigger that opens the filter popover. */
 	filters: () => string;
+	/** The same button to a screen reader while filters are on. */
+	filtersOn: (a: { count: number }) => string;
 	/** Clears every filter back to its neutral value. */
 	resetFilters: () => string;
 	/** Heading for the sort group inside the filter popover. */
@@ -385,6 +387,7 @@ const germanKeys: Record<string, string> = {
 export const englishLabels: LabelBag = {
 	search: () => 'Search',
 	filters: () => 'Filters',
+	filtersOn: ({ count }) => `Filters, ${count} on`,
 	resetFilters: () => 'Reset',
 	sort: () => 'Sort',
 	resultCount: ({ count, written }) => `${written} ${count === 1 ? 'result' : 'results'}`,
@@ -579,6 +582,7 @@ export const englishLabels: LabelBag = {
 export const germanLabels: LabelBag = {
 	search: () => 'Suchen',
 	filters: () => 'Filter',
+	filtersOn: ({ count }) => `Filter, ${count} aktiv`,
 	resetFilters: () => 'Zurücksetzen',
 	sort: () => 'Sortieren',
 	resultCount: ({ count, written }) => `${written} ${count === 1 ? 'Ergebnis' : 'Ergebnisse'}`,

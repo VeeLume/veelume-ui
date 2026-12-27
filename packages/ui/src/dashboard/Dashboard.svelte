@@ -51,6 +51,7 @@
 	import Card from '../card/Card.svelte';
 	import { setFill } from '../card/fill.js';
 	import { getKitContext } from '../context/index.js';
+	import { breakpoints } from '../theme/breakpoints.svelte.js';
 	import Icon from '../icon/Icon.svelte';
 	import { followPointer } from '../reorder/drag.js';
 	import Handle from '../reorder/Handle.svelte';
@@ -78,6 +79,7 @@
 		type PlacedCard,
 		type Way
 	} from './types.js';
+	import { sizeOf } from '../theme/size.js';
 
 	let {
 		cards,
@@ -108,7 +110,7 @@
 
 	let grid = $state<HTMLElement | null>(null);
 	let width = $state(0);
-	const room = $derived(width ? roomOf(width) : 'wide');
+	const room = $derived(width ? roomOf(breakpoints.room(width)) : 'wide');
 
 	function failureOf(card: DashboardCard): { cause?: string; onretry?: () => void } | undefined {
 		if (card.failed) return card.failed;
@@ -174,7 +176,7 @@
 		const gap = parseFloat(css.columnGap) || 0;
 		const columns = columnsIn(room);
 		const wide = (grid!.getBoundingClientRect().width + gap) / columns;
-		const high = parseFloat(css.getPropertyValue('--tile')) + gap;
+		const high = sizeOf(grid!, '--tile') + gap;
 		const tracks = css.gridTemplateRows.split(' ').map((t) => parseFloat(t) + gap);
 		return {
 			gap,

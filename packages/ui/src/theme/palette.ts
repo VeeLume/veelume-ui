@@ -205,6 +205,47 @@ export function parseHex(hex: string): Rgb {
 	return [n >> 16, (n >> 8) & 255, n & 255];
 }
 
+// ── Colour blindness ───────────────────────────────────────────────────────
+
+/** What the two kinds of red-green blindness make of a colour (Machado and others,
+ *  2009, at full strength), in linear light. */
+const BLIND: readonly (readonly [Lab, Lab, Lab])[] = [
+	[
+		[0.152286, 1.052583, -0.204868],
+		[0.114503, 0.786281, 0.099216],
+		[-0.003882, -0.048116, 1.051998]
+	],
+	[
+		[0.367322, 0.860646, -0.227968],
+		[0.280085, 0.672501, 0.047413],
+		[-0.01182, 0.04294, 0.968881]
+	]
+];
+
+/** How far two `#rrggbb` colours are apart for a red-green blind person. From 8 on
+ *  they are told apart at a glance, under 6 they are one colour. */
+export function apartWhenBlind(a: string, b: string): number {
+	const seen = (hex: string, m: (typeof BLIND)[number]) => {
+		const c = linearOf(parseHex(hex));
+		const row = (r: Lab) => clamp(r[0] * c[0] + r[1] * c[1] + r[2] * c[2]);
+		return labOfLinear([row(m[0]), row(m[1]), row(m[2])]);
+	};
+	return 100 * Math.min(...BLIND.map((m) => distance(seen(a, m), seen(b, m))));
+}
+
+/** The app's own colours that a red-green blind person takes for one another. */
+export function lookAlike(seed: Seed): { a: string; b: string; scheme: Scheme }[] {
+	return (['light', 'dark'] as const).flatMap((scheme) => {
+		const own = Object.entries(roles(seed, scheme).extra);
+		return own.flatMap(([a, x], i) =>
+			own
+				.slice(i + 1)
+				.filter(([, y]) => apartWhenBlind(x.solid, y.solid) < 6)
+				.map(([b]) => ({ a, b, scheme }))
+		);
+	});
+}
+
 const toHex = (c: Rgb) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
 
 /**
@@ -312,8 +353,9 @@ export function roles(seed: Seed, scheme: Scheme): Roles {
 		dark,
 		dark ? 0.58 : 0.64,
 		[nc * 1.2, nh],
-		[ground, layer, over(control, ground), over(control, layer)],
-		3
+		// Light fields are white, so only dark ones are a wash over what is under them.
+		[...surfaces, ...(dark ? surfaces.map((s) => over(control, s)) : [])],
+		4.5
 	);
 	const border = solve(dark, dark ? 0.59 : 0.68, [nc * 1.2, nh], [ground, layer, raised], 3);
 
@@ -344,7 +386,7 @@ export function roles(seed: Seed, scheme: Scheme): Roles {
 		3
 	);
 
-	const hueRoles = (h: number, warn = false): Hue => {
+	const hueRoles = (h: number, warn = false, design = dark ? 0.72 : 0.6): Hue => {
 		const c = dark ? 0.13 : 0.15;
 		const label = tone(0.22, 0.03, h);
 		const labelReads = (fill: Rgb) => Math.max(ratio(WHITE, fill), ratio(label, fill)) >= 4.5;
@@ -352,7 +394,7 @@ export function roles(seed: Seed, scheme: Scheme): Roles {
 		// darkened for contrast reads brown.
 		const solid = warn
 			? tone(0.8, dark ? 0.15 : 0.16, h)
-			: solve(dark, dark ? 0.72 : 0.6, [c, h], [ground, layer, raised], 3, labelReads);
+			: solve(dark, design, [c, h], [ground, layer, raised], 3, labelReads);
 		const tint = tone(dark ? 0.31 : groundL - 0.03, dark ? 0.055 : 0.035, h);
 		return {
 			solid: toHex(solid),
@@ -385,7 +427,8 @@ export function roles(seed: Seed, scheme: Scheme): Roles {
 		link: toHex(link),
 		good: hueRoles(statusHues.good),
 		warn: hueRoles(statusHues.warn, true),
-		bad: hueRoles(statusHues.bad),
+		// Darker than good: to a red-green blind eye the two differ by lightness alone.
+		bad: hueRoles(statusHues.bad, false, dark ? 0.635 : 0.53),
 		info: hueRoles(statusHues.info),
 		extra: Object.fromEntries(
 			Object.entries(seed.extra ?? {}).map(([name, hue]) => [name, hueRoles(hue)])

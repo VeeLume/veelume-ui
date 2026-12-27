@@ -13,7 +13,7 @@
 
 <div class="grid max-w-3xl gap-6 p-4">
 	<div>
-		<h2 class="text-lg font-semibold">Shell footers</h2>
+		<h1 class="text-lg font-semibold">Shell footers</h1>
 		<p class="text-sm text-muted-foreground">
 			The rail's bottom block, settled by evidence (stibu and Starlume derived it independently):
 			settings lives at the bottom, below the divider. Two defaults host it — with and without an

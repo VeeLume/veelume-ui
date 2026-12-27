@@ -84,6 +84,7 @@
 		<a
 			href={row.href}
 			data-open
+			aria-current={selected ? 'true' : undefined}
 			tabindex={stop ? 0 : -1}
 			class="{line} min-h-(--row)"
 			onclick={() => onselect?.(row)}>{@render body()}</a
@@ -92,6 +93,7 @@
 		<button
 			type="button"
 			data-open
+			aria-current={selected ? 'true' : undefined}
 			tabindex={stop ? 0 : -1}
 			class="{line} min-h-(--row)"
 			onclick={() => onselect(row)}>{@render body()}</button

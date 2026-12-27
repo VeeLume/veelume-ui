@@ -60,7 +60,7 @@
 		<button
 			type="button"
 			{disabled}
-			class="vk-chip mr-0.5 grid size-[calc(var(--chip)-6px)] shrink-0 place-items-center rounded-sm
+			class="vk-chip mr-px grid size-[calc(var(--chip)-4px)] shrink-0 place-items-center rounded-sm
 			       text-muted-foreground hover:bg-muted hover:text-foreground
 			       focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 			aria-label={kit.labels.removeOne({ name: label })}

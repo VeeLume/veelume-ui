@@ -47,7 +47,8 @@
 	const ROOMY = 960;
 	let width = $state<number>();
 	// The window's width stands in until this one is known.
-	const beside = $derived(width ? width >= BESIDE : breakpoints.isSplit);
+	const room = $derived(breakpoints.room(width ?? 0));
+	const beside = $derived(width ? room >= BESIDE : breakpoints.isSplit);
 	$effect(() => {
 		s.setBeside(beside);
 		return () => s.setBeside(undefined);
@@ -79,7 +80,7 @@
 			data-region
 			class="min-h-0 flex-col {listHidden ? 'hidden' : 'flex'} {!beside || !detail
 				? 'w-full min-w-0'
-				: (width ?? 0) >= ROOMY
+				: room >= ROOMY
 					? 'w-96 shrink-0'
 					: 'w-80 shrink-0'}"
 		>

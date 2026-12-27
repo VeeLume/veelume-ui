@@ -555,8 +555,9 @@ archetype E, with no collection to give a `Surface.Root`.
   What matters more stands out by its size: several `Figure`s share one card instead of having
   a box each.
 - **A colour never says it alone.** A figure's note says in words whether it is good news, and
-  every part of a `StackedBar` is named and counted. The generated hues share one lightness, so
-  two of an app's own colours can look the same to a colour-blind person.
+  every part of a `StackedBar` is named and counted. Good and bad differ in lightness, tested for
+  red-green blindness. An app's own hues share one, so two can look the same: `veelume-theme`
+  names such a pair.
 - **Bars under each other end level.** Words longer than a percentage get the same `textWidth`
   in every row.
 - **Fields are `border-input bg-field`:** white with an outline in light, filled in dark.
@@ -697,6 +698,27 @@ archetype E, with no collection to give a `Surface.Root`.
 - **The palette finds what the page's own `Actions` and the list's action offer**, so they need
   no second list. `Shell.Palette` gets the app's `records`, and `actions` that work
   everywhere.
+
+### For everyone
+
+- **A page has one `h1`, and the document takes its title from it.** `PageHeader` names the
+  document, an open record before its page; `Shell.Root` sets the section's name and the
+  document's language. An app writes neither.
+- **What is open says so:** `aria-current` on the row's link or button, never only a ground.
+- **A live region is there before its text.** One that arrives together with its text is often
+  not read. `Notify.Toasts` keeps its own mounted; do the same for anything that reports.
+- **A visible word is part of the name.** An `aria-label` that says something else breaks voice
+  control. A count on an icon button belongs in its label.
+- **A role holds only what it may hold:** options in a listbox, tabs in a tab list. A status line
+  stands beside it. What only a mouse needs there is `aria-hidden`, if the keys do the same.
+- **Heights and icons are in rem, and every width a part decides by goes through
+  `breakpoints.room(width)`,** so larger text gets the narrow layout and is not cut off. Read a
+  size in script with `sizeOf`, never by parsing the property.
+- **A contrast theme drops grounds and shadows.** `styles.css` turns focus and `aria-current` into
+  outlines. A mark that speaks by its fill alone has to be listed there; one inside a track
+  takes `data-fill`.
+- **Motion that carries nothing stops** under `prefers-reduced-motion`, in `styles.css` for CSS.
+  Script asks for it itself.
 
 ### L2 — forms
 

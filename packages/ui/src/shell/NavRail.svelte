@@ -158,7 +158,7 @@
 			       hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring {showLabels
 				? 'w-full gap-2 border border-input bg-field px-2'
 				: 'w-(--control) justify-center hover:bg-muted'}"
-			aria-label={kit.labels.searchAll()}
+			aria-label={showLabels ? undefined : kit.labels.searchAll()}
 			aria-keyshortcuts={ariaKeys(kitKeys.searchAll)}
 			data-tip={kit.labels.searchAll()}
 			onclick={onsearch}
@@ -166,7 +166,7 @@
 			<Icon icon="search" size={showLabels ? 'text' : 'control'} />
 			{#if showLabels}
 				<span class="flex-1 truncate text-left">{kit.labels.search()}</span>
-				<Keys keys={kitKeys.searchAll.keys} />
+				<span aria-hidden="true"><Keys keys={kitKeys.searchAll.keys} /></span>
 			{/if}
 		</button>
 	{/if}

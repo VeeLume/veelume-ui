@@ -213,7 +213,9 @@
 			type="button"
 			class="grid h-[calc(var(--control)-4px)] w-7 shrink-0 place-items-center rounded-md text-muted-foreground
 			       hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-			aria-label={kit.labels.filters()}
+			aria-label={s.picked.length
+				? kit.labels.filtersOn({ count: s.picked.length })
+				: kit.labels.filters()}
 			aria-expanded={shows}
 			data-tip={kit.labels.filters()}
 			onclick={() => (open ? hide() : show())}

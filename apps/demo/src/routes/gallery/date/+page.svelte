@@ -16,7 +16,7 @@
 
 <div class="grid max-w-3xl gap-6 p-4">
 	<div>
-		<h2 class="text-lg font-semibold">Date and time</h2>
+		<h1 class="text-lg font-semibold">Date and time</h1>
 		<p class="text-sm text-muted-foreground">
 			Typed part by part, or picked from the panel behind the button. Order, clock and the first day
 			of the week follow the region; names follow the language. Change both above to see it.

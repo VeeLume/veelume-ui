@@ -97,7 +97,8 @@
 		<svelte:element
 			this={href ? 'a' : 'div'}
 			{href}
-			class="flex min-w-0 flex-1 items-center gap-3 rounded-sm px-2 py-1.5 transition-colors"
+			class="flex min-w-0 flex-1 items-center gap-3 rounded-sm px-2 py-1.5 transition-colors outline-none
+			       focus-visible:ring-2 focus-visible:ring-ring"
 			class:hover:bg-muted={href}
 		>
 			{@render avatarBlock(36)}
@@ -115,8 +116,11 @@
 		<svelte:element
 			this={href ? 'a' : 'div'}
 			{href}
-			class="flex items-center justify-center rounded-sm p-1 transition-colors"
+			class="flex items-center justify-center rounded-sm p-1 transition-colors outline-none
+			       focus-visible:ring-2 focus-visible:ring-ring"
 			class:hover:bg-muted={href}
+			role={href ? undefined : 'img'}
+			aria-label={name}
 			data-tip={name}
 		>
 			{@render avatarBlock(32)}

@@ -5,6 +5,9 @@
  * the rail gives way to a bottom bar is one edit here rather than a grep across
  * components.
  *
+ * All widths are for text at its normal size. Someone who sets a larger font in the
+ * browser fits less into the same window, so for them it counts as a narrower one.
+ *
  * Exported because apps legitimately need the same answer: stibu moves Kunden
  * into a "Mehr" page on compact, which is a content decision the shell cannot
  * make for it.
@@ -17,15 +20,31 @@ const MEDIUM = 840;
 const LARGE = 1200;
 const XLARGE = 1600;
 
+const textScale = () =>
+	(parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
+
 class Breakpoints {
+	/** How much larger than normal the user's text is: 2 for twice the size. */
+	scale = $state(typeof window === 'undefined' ? 1 : textScale());
 	// 1024 rather than 0 for the pre-browser value: SSR and the first paint
 	// should assume the common case, not collapse to mobile and then jump.
-	width = $state(typeof window === 'undefined' ? 1024 : window.innerWidth);
+	#window = $state(typeof window === 'undefined' ? 1024 : window.innerWidth);
+
+	/** The window's width, as text of the normal size would see it. */
+	get width() {
+		return this.#window / this.scale;
+	}
+
+	/** The same for the width of a part. */
+	room(width: number): number {
+		return width / this.scale;
+	}
 
 	constructor() {
 		if (typeof window !== 'undefined') {
 			window.addEventListener('resize', () => {
-				this.width = window.innerWidth;
+				this.#window = window.innerWidth;
+				this.scale = textScale();
 			});
 		}
 	}

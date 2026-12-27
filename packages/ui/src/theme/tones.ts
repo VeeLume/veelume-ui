@@ -21,7 +21,7 @@ const TINTS: Record<StatusTone, string> = {
 
 const FILLS: Record<StatusTone, string> = {
 	primary: 'bg-primary',
-	neutral: 'bg-faint',
+	neutral: 'bg-outline',
 	success: 'bg-success',
 	warning: 'bg-warning',
 	info: 'bg-info',

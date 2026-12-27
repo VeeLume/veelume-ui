@@ -33,6 +33,7 @@
 	import ChoiceDrop from './ChoiceDrop.svelte';
 	import ScopePicker from './ScopePicker.svelte';
 	import ViewTabs from './ViewTabs.svelte';
+	import { nameDocument } from './title.js';
 	import { currentView, type Choice, type Scope, type ViewItem } from './types.js';
 
 	let {
@@ -81,6 +82,8 @@
 	const alone = $derived(!(surface?.beside ?? breakpoints.isSplit));
 	const showBack = $derived(record && (alone || backAlways));
 	const hidden = $derived(!record && alone && !!shell?.hasRecord);
+
+	$effect(() => nameDocument(title, record ? 2 : 1));
 
 	const current = $derived(currentView(views, view, page.url.pathname));
 
@@ -132,14 +135,15 @@
 
 	// ── where the views fit ──────────────────────────────────────────────────
 	/** A long title gives way to the views down to this, then they move. */
-	const TITLE = 240;
+	const TITLE = $derived(240 * breakpoints.scale);
 	/** What a record's actions may take without moving its views: Save and Cancel, at
 	 *  about 8 px a letter, two insets, an icon and the gap. */
 	const forActions = $derived(
-		(kit.labels.saveChanges({ count: 10 }) + kit.labels.cancel()).length * 8 + 80
+		(kit.labels.saveChanges({ count: 10 }) + kit.labels.cancel()).length * 8 * breakpoints.scale +
+			80
 	);
 	/** The back button and the gap after it. */
-	const BACK = 52;
+	const BACK = $derived(36 * breakpoints.scale + 16);
 	/** The arrow after a title that opens a list, and the gap before it. */
 	const ARROW = 24;
 	let width = $state(0);
@@ -156,7 +160,7 @@
 	const beside = $derived(lead + viewsWidth + tail + 72 <= width);
 
 	/** On a phone the title keeps at least this, whatever stands beside it. */
-	const TITLE_LEAST = 104;
+	const TITLE_LEAST = $derived(104 * breakpoints.scale);
 	/** The inset at both ends and the gap before the actions. */
 	const EDGES = 40;
 	setActionRoom(() =>
@@ -191,7 +195,7 @@
 				{/if}
 
 				<svelte:element
-					this={record && !backAlways ? 'h2' : 'h1'}
+					this={record && !backAlways && !alone ? 'h2' : 'h1'}
 					class="min-w-0 text-base font-semibold {scope ? '' : 'flex-1'}"
 				>
 					{#if choices.length > 1}

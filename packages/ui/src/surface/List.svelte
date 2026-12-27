@@ -22,6 +22,7 @@
 	import Button from '../actions/Button.svelte';
 	import Spinner from '../actions/Spinner.svelte';
 	import { getKitContext } from '../context/index.js';
+	import { breakpoints } from '../theme/breakpoints.svelte.js';
 	import Age from '../state/Age.svelte';
 	import Failed from '../state/Failed.svelte';
 	import FailedPart from '../state/FailedPart.svelte';
@@ -201,9 +202,10 @@
 	const TILE = 176;
 
 	let width = $state<number>();
-	const drawn = $derived(form !== 'list' && width && width < NARROW ? 'list' : form);
+	const room = $derived(width && breakpoints.room(width));
+	const drawn = $derived(form !== 'list' && room && room < NARROW ? 'list' : form);
 	const inColumns = $derived((drawn === 'rows' || drawn === 'table') && s.columns.length > 0);
-	$effect(() => s.setLayout(drawn, width));
+	$effect(() => s.setLayout(drawn, room));
 
 	/** The user's own order, while it is the one on screen. */
 	const movable = $derived(
@@ -248,7 +250,7 @@
 	const sums = $derived(drawn === 'table' && s.columns.some((c) => c.total));
 	let scrolled = $state(false);
 
-	const lanes = $derived(Math.max(1, Math.floor(((width ?? NARROW) - 16) / (TILE + 12))));
+	const lanes = $derived(Math.max(1, Math.floor(((room ?? NARROW) - 16) / (TILE + 12))));
 	/** Rows and headings as they stand below each other; tiles by the line. */
 	const lines = $derived.by((): readonly (ListEntry<R> | ListEntry<R>[])[] => {
 		if (movable) return order.rows as R[];
@@ -573,6 +575,7 @@
 			lead={movable || s.nested ? before : undefined}
 			stop={cursor.stop === r.key}
 			{acts}
+			index={win.active ? win.start + i + 2 : undefined}
 		/>
 	{:else}
 		<ListRow
@@ -614,7 +617,7 @@
 		<ListHeader {action} {filters} leading={headerLeading} panel={headerPanel} />
 	{/if}
 
-	{#if s.narrowing && !header && (filters === 'button' || (width ?? NARROW) < NARROW)}
+	{#if s.narrowing && !header && (filters === 'button' || (room ?? NARROW) < NARROW)}
 		<!-- Only while narrowing. Unnarrowed this row would restate the list and
 		     cost its height on every surface forever; narrowed it answers the
 		     question the user just asked. -->
@@ -688,7 +691,11 @@
 				mouse. A short one stands in plain flow, and is measured all the same,
 				since `scrollTo` computes from these heights at either size.
 			-->
-			<div role={inColumns ? 'table' : undefined} style:min-width={tracks.min || undefined}>
+			<div
+				role={inColumns ? 'table' : undefined}
+				aria-rowcount={inColumns && win.active ? lines.length + 1 : undefined}
+				style:min-width={tracks.min || undefined}
+			>
 				{#if inColumns && drawn === 'table'}
 					<TableHead
 						columns={s.columns}
@@ -698,12 +705,13 @@
 						bind:height={head}
 					/>
 				{/if}
-				<ul
+				<svelte:element
+					this={inColumns ? 'div' : 'ul'}
 					bind:this={list}
 					role={inColumns ? 'rowgroup' : undefined}
 					{onkeydown}
-					onfocusin={(e) => cursor.entered(cursor.keyAt(e.target))}
-					onfocusout={(e) => {
+					onfocusin={(e: FocusEvent) => cursor.entered(cursor.keyAt(e.target))}
+					onfocusout={(e: FocusEvent) => {
 						// From row to row it is still in the list.
 						if (list?.contains(e.relatedTarget as Node | null)) return;
 						cursor.left();
@@ -720,11 +728,14 @@
 				>
 					{#each windowed as line, i (keyOf(line))}
 						{@const look = movable ? order.look(line as R, i) : null}
-						<li
+						<svelte:element
+							this={inColumns ? 'div' : 'li'}
 							data-index={win.start + i}
 							data-key={Array.isArray(line) || isGroupHeader(line) ? undefined : line.key}
 							data-reorder={movable || undefined}
 							role={inColumns ? 'none' : undefined}
+							aria-setsize={win.active && !inColumns ? lines.length : undefined}
+							aria-posinset={win.active && !inColumns ? win.start + i + 1 : undefined}
 							class={look?.held
 								? 'relative z-2 bg-card shadow-lg'
 								: look
@@ -771,9 +782,9 @@
 							{:else}
 								{@render entry(line, i)}
 							{/if}
-						</li>
+						</svelte:element>
 					{/each}
-				</ul>
+				</svelte:element>
 				{#if sums}
 					<!-- Two pixels lower, or a row shows under it where the screen rounds. -->
 					<div

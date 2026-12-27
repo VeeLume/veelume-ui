@@ -76,6 +76,7 @@
 		aria-selected={active}
 		tabindex={focusable ? 0 : -1}
 		data-tab-key={tabKey}
+		aria-keyshortcuts={actions ? 'Delete' : undefined}
 		data-tip={title}
 		class="h-(--control) max-w-48 truncate px-3 text-sm {muted ? 'italic' : ''}"
 		{onclick}
@@ -85,6 +86,7 @@
 		{@render children()}
 	</button>
 	{#if actions}
-		{@render actions()}
+		<!-- For the mouse: a tab list holds tabs only, and the keys do the same. -->
+		<span class="flex items-center" aria-hidden="true">{@render actions()}</span>
 	{/if}
 </div>

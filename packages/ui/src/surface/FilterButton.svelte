@@ -51,13 +51,14 @@
 		class="relative grid vk-control size-(--control) place-items-center rounded-md border border-input
 		       bg-field transition-colors hover:bg-muted"
 		aria-expanded={open}
-		aria-label={kit.labels.filters()}
+		aria-label={activeCount ? kit.labels.filtersOn({ count: activeCount }) : kit.labels.filters()}
 		data-tip={kit.labels.filters()}
 		onclick={() => (open = !open)}
 	>
 		<Icon icon="filter" size="control" weight={activeCount ? 'fill' : 'regular'} />
 		{#if activeCount}
 			<span
+				aria-hidden="true"
 				class="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full
 				       bg-primary text-[0.6rem] text-primary-foreground">{activeCount}</span
 			>

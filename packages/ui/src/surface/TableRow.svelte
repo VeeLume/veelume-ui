@@ -19,7 +19,8 @@
 		acts = false,
 		onselect = undefined,
 		place = undefined,
-		lead = undefined
+		lead = undefined,
+		index = undefined
 	}: {
 		row: R;
 		columns: readonly Column<R>[];
@@ -34,6 +35,8 @@
 		onselect?: (row: R) => void;
 		place?: Place;
 		lead?: Snippet;
+		/** Which row of the whole table it is, where only some are drawn. */
+		index?: number;
 	} = $props();
 
 	const kit = getKitContext();
@@ -43,9 +46,9 @@
 
 <div
 	role="row"
+	aria-rowindex={index}
 	data-open={acts && !opens ? true : undefined}
 	tabindex={acts && !opens ? (stop ? 0 : -1) : undefined}
-	aria-selected={selected || undefined}
 	class="vk-line relative grid min-h-(--row) items-stretch pr-2 text-sm tabular-nums outline-ring focus-visible:outline-2
 	       focus-visible:-outline-offset-2
 	       has-[>[role=cell]>[data-open]:focus-visible]:outline-2 has-[>[role=cell]>[data-open]:focus-visible]:-outline-offset-2
@@ -70,6 +73,7 @@
 						<a
 							href={row.href}
 							data-open
+							aria-current={selected ? 'true' : undefined}
 							tabindex={stop ? 0 : -1}
 							class={over}
 							aria-label={row.title}
@@ -79,6 +83,7 @@
 						<button
 							type="button"
 							data-open
+							aria-current={selected ? 'true' : undefined}
 							tabindex={stop ? 0 : -1}
 							class={over}
 							aria-label={row.title}

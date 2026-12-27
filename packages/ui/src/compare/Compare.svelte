@@ -17,6 +17,7 @@
 	import type { Snippet } from 'svelte';
 	import Icon from '../icon/Icon.svelte';
 	import { getKitContext } from '../context/index.js';
+	import { breakpoints } from '../theme/breakpoints.svelte.js';
 	import type { Scroller } from '../scroll/index.js';
 	import NoValue from '../table/NoValue.svelte';
 	import { NO_VALUE } from '../table/types.js';
@@ -52,8 +53,9 @@
 	const ATTRIBUTE = 144;
 	const ENTITY = 128;
 	let width = $state(0);
+	const room = $derived(breakpoints.room(width));
 	const narrow = $derived(
-		width > 0 && width < NARROW && ATTRIBUTE + entities.length * ENTITY > width
+		width > 0 && room < NARROW && ATTRIBUTE + entities.length * ENTITY > room
 	);
 
 	type Cell = { text: string; best: boolean; missing?: boolean };

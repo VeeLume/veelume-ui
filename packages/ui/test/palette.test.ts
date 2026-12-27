@@ -3,7 +3,9 @@ import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
+	apartWhenBlind,
 	contrast,
+	lookAlike,
 	parseHex,
 	roles,
 	themeCss,
@@ -59,6 +61,8 @@ for (const [name, seed] of Object.entries(seeds)) {
 			for (const s of surfaces) {
 				atLeast(r.text, washed(r.controlHover, s), 7, 'label on a hovered grey button');
 				atLeast(r.muted, washed(r.field, s), 4.5, 'hint in a field');
+				atLeast(r.faint, s, 4.5, 'faint text');
+				atLeast(r.faint, washed(r.field, s), 4.5, 'placeholder in a field');
 				atLeast(r.focus, s, 3, 'focus ring');
 			}
 			for (const s of [r.ground, r.layer, r.raised]) atLeast(r.border, s, 3, 'outline');
@@ -70,6 +74,20 @@ for (const [name, seed] of Object.entries(seeds)) {
 		});
 	}
 }
+
+for (const scheme of schemes) {
+	test(`${scheme}: good and bad stay apart for a red-green blind person`, () => {
+		const r = roles(seeds.green, scheme);
+		const apart = apartWhenBlind(r.good.solid, r.bad.solid);
+		assert.ok(apart >= 8, `${r.good.solid} and ${r.bad.solid}: ${apart.toFixed(1)}`);
+	});
+}
+
+test('colours of an app that look the same to a colour-blind person are named', () => {
+	const seed = { ...seeds.green, extra: { moss: 150, rust: 40 } };
+	assert.ok(lookAlike(seed).some((p) => p.a === 'moss' && p.b === 'rust'));
+	assert.deepEqual(lookAlike({ ...seed, extra: { sea: 220, rust: 40 } }), []);
+});
 
 test('an accent stays exactly as given while a label reads on it', () => {
 	assert.equal(roles(seeds.green, 'light').accent, '#0b6b4f');

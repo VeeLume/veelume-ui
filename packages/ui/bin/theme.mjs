@@ -60,7 +60,7 @@ for (const entry of values.extra) {
 }
 
 const source = readFileSync(new URL('../src/theme/palette.ts', import.meta.url), 'utf8');
-const { themeCss } = await import(
+const { lookAlike, themeCss } = await import(
 	`data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(source))}`
 );
 
@@ -71,10 +71,20 @@ if (values.scheme !== 'both') args.push(`--scheme ${values.scheme}`);
 for (const entry of values.extra) args.push(`--extra ${entry}`);
 
 try {
-	const css = themeCss(
-		{ neutral: { hue, chroma }, accent: values.accent, accentDark: values['accent-dark'], extra },
-		values.scheme
-	);
+	const seed = {
+		neutral: { hue, chroma },
+		accent: values.accent,
+		accentDark: values['accent-dark'],
+		extra
+	};
+	const css = themeCss(seed, values.scheme);
+	// On stderr, so the file stays clean.
+	for (const { a, b, scheme } of lookAlike(seed)) {
+		if (values.scheme !== 'both' && values.scheme !== scheme) continue;
+		console.error(
+			`${a} and ${b} look the same to red-green blind people in ${scheme}. Move one hue, or never tell them apart by colour alone.`
+		);
+	}
 	process.stdout.write(
 		`/*\n * Generated. Change a colour by running this again:\n *\n *   pnpm veelume-theme ${args.join(' ')} > src/theme.css\n */\n@import '@veelume/ui/styles.css';\n\n${css}`
 	);

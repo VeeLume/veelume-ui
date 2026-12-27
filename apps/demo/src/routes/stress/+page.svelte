@@ -160,6 +160,7 @@
 		/>
 		<select
 			class="h-(--control) rounded-md border border-input bg-field px-2 text-sm"
+			aria-label="Kind"
 			bind:value={kind}
 		>
 			<option value="">any kind</option>
@@ -167,6 +168,7 @@
 		</select>
 		<select
 			class="h-(--control) rounded-md border border-input bg-field px-2 text-sm"
+			aria-label="Order"
 			bind:value={order}
 		>
 			{#each ORDERS as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
