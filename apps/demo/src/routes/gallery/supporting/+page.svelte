@@ -1,11 +1,12 @@
 <script lang="ts">
-	import { Surface } from '@veelume/ui';
+	import { Facts, Section, Surface } from '@veelume/ui';
 	import Case from '$lib/gallery/Case.svelte';
 
 	let wideOpen = $state(true);
 	let narrowOpen = $state(true);
 	let resizeOpen = $state(true);
 	let resizeWidth = $state<number | null>(null);
+	let sectionsOpen = $state(true);
 </script>
 
 {#snippet filler(label: string)}
@@ -58,6 +59,34 @@
 					<p class="text-sm text-muted-foreground">
 						width: {resizeWidth === null ? 'default (30%)' : `${resizeWidth}px`}
 					</p>
+				{/snippet}
+			</Surface.Supporting>
+		</div>
+	</Case>
+
+	<Case
+		title="Sections in the pane"
+		note="`flush`: a `Section` brings its own inset, and a line parts it from the one before."
+		frame={false}
+	>
+		<div class="h-80 overflow-hidden rounded-lg border border-border">
+			<Surface.Supporting
+				title="Details"
+				flush
+				open={sectionsOpen}
+				onopen={(next) => (sectionsOpen = next)}
+			>
+				{#snippet main()}{@render filler('Main pane')}{/snippet}
+				{#snippet pane()}
+					<Section title="What it is">
+						<Facts
+							facts={[
+								{ label: 'Name', value: 'Oak board' },
+								{ label: 'Number', value: '2210', mono: true }
+							]}
+						/>
+					</Section>
+					<Section title="Where it is"><p>Rack 4, at the bottom.</p></Section>
 				{/snippet}
 			</Surface.Supporting>
 		</div>

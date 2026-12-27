@@ -65,7 +65,7 @@
  * `.svelte.ts` — it holds runes.
  */
 
-import { goalOf, moveBox, type ScrollHow } from '../scroll/index.js';
+import { goalOf, moveBox, nextFrame, type ScrollHow } from '../scroll/index.js';
 
 export type WindowOptions = {
 	/** Row-height guess in px until something is measured. */
@@ -116,6 +116,17 @@ const DEFAULT_THRESHOLD = 200;
 
 const EMPTY_TOPS: readonly number[] = [];
 
+/**
+ * ⚑ `offsetHeight` is a whole number, and at a larger text size a row is 62.4 px: twenty
+ * of them were 8 px off, and the last one cut. The rectangle on screen is exact as well,
+ * but scaled while a dialog opens.
+ */
+function exactHeight(row: HTMLElement): number {
+	const style = getComputedStyle(row);
+	const height = style.boxSizing === 'border-box' ? parseFloat(style.height) : NaN;
+	return Number.isFinite(height) ? height : row.offsetHeight;
+}
+
 export function createWindow(count: () => number, setup: WindowOptions = {}): ListWindow {
 	const estimate = setup.estimate ?? DEFAULT_ESTIMATE;
 	const overscan = setup.overscan ?? DEFAULT_OVERSCAN;
@@ -142,6 +153,8 @@ export function createWindow(count: () => number, setup: WindowOptions = {}): Li
 
 	let box: HTMLElement | null = null;
 	let scheduled = false;
+	/** Counts what was asked to be shown: a newer row takes over from an older one. */
+	let asked = 0;
 
 	const avg = () => (knownCount ? knownSum / knownCount : estimate);
 	const heightOf = (i: number) => (known[i] ? heights[i] : avg());
@@ -263,13 +276,16 @@ export function createWindow(count: () => number, setup: WindowOptions = {}): Li
 
 	/** One observer for every rendered row — see the module note on `item`. */
 	let observer: ResizeObserver | null = null;
-	const measure = (el: Element) => {
-		const index = Number((el as HTMLElement).dataset.index);
-		if (Number.isInteger(index)) record(index, (el as HTMLElement).offsetHeight);
+	const measure = (el: HTMLElement, height: number) => {
+		const index = Number(el.dataset.index);
+		if (Number.isInteger(index)) record(index, height);
 	};
 	const observerFor = (): ResizeObserver => {
 		observer ??= new ResizeObserver((entries) => {
-			for (const entry of entries) measure(entry.target);
+			for (const entry of entries) {
+				const row = entry.target as HTMLElement;
+				measure(row, entry.borderBoxSize?.[0]?.blockSize ?? exactHeight(row));
+			}
 		});
 		return observer;
 	};
@@ -320,7 +336,7 @@ export function createWindow(count: () => number, setup: WindowOptions = {}): Li
 			};
 		},
 		item(node: HTMLElement) {
-			measure(node);
+			measure(node, exactHeight(node));
 			const ro = observerFor();
 			ro.observe(node);
 			return () => {
@@ -330,6 +346,7 @@ export function createWindow(count: () => number, setup: WindowOptions = {}): Li
 		scrollTo(index: number, { align = 'nearest', move }: ScrollHow = {}) {
 			if (!box || index < 0 || index >= lastCount) return;
 			const at = box;
+			const mine = ++asked;
 
 			/**
 			 * ⚑ Asked again on every step, never computed once. Each row between here
@@ -353,10 +370,21 @@ export function createWindow(count: () => number, setup: WindowOptions = {}): Li
 				return { top, to: goalOf(at.scrollTop, view, top, heightOf(index), how) };
 			};
 			// Which edge is nearest is settled before it moves: on the way it would change.
-			const first = goal(align);
-			if (first.to === null) return;
-			const how = align !== 'nearest' ? align : first.to === first.top ? 'start' : 'end';
-			moveBox(at, () => ({ top: goal(how).to ?? undefined }), move, schedule);
+			const go = (tries: number) => {
+				const first = goal(align);
+				if (first.to === null) {
+					// In view by an estimate: a list that has just opened knows no heights yet,
+					// and a row near its foot may turn out to be cut off. Asked again once it does.
+					if (known[index] || tries === 0) return;
+					nextFrame(() => {
+						if (mine === asked && box === at) go(tries - 1);
+					});
+					return;
+				}
+				const how = align !== 'nearest' ? align : first.to === first.top ? 'start' : 'end';
+				moveBox(at, () => ({ top: goal(how).to ?? undefined }), move, schedule);
+			};
+			go(10);
 		}
 	};
 }

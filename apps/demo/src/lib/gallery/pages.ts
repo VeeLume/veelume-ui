@@ -115,6 +115,7 @@ export const groups: readonly GalleryGroup[] = [
 					'Settings.Row'
 				]
 			},
+			{ path: 'slider', label: 'Slider', lab: true, parts: ['Slider'] },
 			{ path: 'combobox', label: 'Combobox', parts: ['Combobox'] },
 			{ path: 'files', label: 'Files', parts: ['FileDrop'] },
 			{ path: 'picker', label: 'Picker', parts: ['Picker', 'PickerDialog'] },

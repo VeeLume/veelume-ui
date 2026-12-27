@@ -83,7 +83,7 @@
 {#snippet gateStep()}
 	<p class="mb-3 text-sm text-muted-foreground">Next is disabled until this is on.</p>
 	<Settings.Row label="I picked something">
-		<Switch label="I picked something" checked={gateOk} onchange={(v) => (gateOk = v)} />
+		<Switch checked={gateOk} onchange={(v) => (gateOk = v)} />
 	</Settings.Row>
 {/snippet}
 
@@ -92,7 +92,7 @@
 		Toggling this splices a step in and out — watch the count in the footer.
 	</p>
 	<Settings.Row label="Extras">
-		<Switch label="Extras" checked={extras} onchange={(v) => (extras = v)} />
+		<Switch checked={extras} onchange={(v) => (extras = v)} />
 	</Settings.Row>
 {/snippet}
 

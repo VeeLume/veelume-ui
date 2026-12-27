@@ -258,11 +258,10 @@
 				<div class={box}>
 					<Settings.Section title="Notifications">
 						<Settings.Row label="Overdue reminders" hint="When a loan falls overdue.">
-							<Switch checked={a} label="Overdue reminders" onchange={(v) => (a = v)} />
+							<Switch checked={a} onchange={(v) => (a = v)} />
 						</Settings.Row>
 						<Settings.Row label="Delivery">
 							<Segmented
-								label="Delivery"
 								options={[
 									{ value: 'low', label: 'Rarely' },
 									{ value: 'medium', label: 'Daily' },

@@ -189,9 +189,9 @@ function srgb(l: number, c: number, h: number): Rgb {
 }
 
 /** Yellows darkened in place turn olive: between hues 55 and 115 they turn
- *  toward orange as they darken. */
+ *  toward orange as they darken. Never past brown, or an orange ends up red. */
 const torsion = (l: number, h: number) =>
-	h >= 55 && h <= 115 && l < 0.78 ? h - Math.min(25, (0.78 - l) * 95) : h;
+	h >= 55 && h <= 115 && l < 0.78 ? Math.max(55, h - Math.min(25, (0.78 - l) * 95)) : h;
 
 const tone = (l: number, c: number, h: number) => srgb(l, c, torsion(l, h));
 

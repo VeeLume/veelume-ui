@@ -59,7 +59,7 @@ type Spot = { top?: number; left?: number };
 const moving = new WeakMap<HTMLElement, () => void>();
 
 /** A hidden window draws no frames, so a timer runs beside each. */
-function nextFrame(run: () => void) {
+export function nextFrame(run: () => void) {
 	let done = false;
 	const once = () => {
 		if (done) return;
