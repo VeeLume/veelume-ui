@@ -19,7 +19,9 @@
 	 * below the status bar — an update prompt, an offline notice. Putting them in
 	 * `children` would let them scroll away.
 	 */
-	import type { Snippet } from 'svelte';
+	import type { ComponentProps, Snippet } from 'svelte';
+	import type { Action } from '../actions/types.js';
+	import Palette from '../palette/Palette.svelte';
 	import Root from './Root.svelte';
 	import Rail from './Rail.svelte';
 	import Content from './Content.svelte';
@@ -29,8 +31,12 @@
 	let {
 		groups,
 		bottomItems = undefined,
+		more = undefined,
 		strategy = 'bottom',
 		activePath = undefined,
+		settings = '/settings',
+		records = undefined,
+		actions = [],
 		railHeader,
 		railFooter,
 		banner,
@@ -40,8 +46,16 @@
 		/** Explicit bottom-bar slots. Omitted, the bar runs the default split:
 		 *  hero centred, overflow collected behind a trailing More slot. */
 		bottomItems?: NavItem[];
+		/** Behind the bar's More slot: what the rail's foot holds on a wide
+		 *  screen, such as settings. */
+		more?: NavItem[];
 		strategy?: NavStrategy;
 		activePath?: string;
+		/** Where the settings are. Null for an app without any. */
+		settings?: string | null;
+		/** What the palette finds beside the pages: see `Shell.Palette`. */
+		records?: ComponentProps<typeof Palette>['records'];
+		actions?: readonly Action[];
 		/** The brand row — app-specific for the same reason as the footer. */
 		railHeader?: Snippet<[{ showLabels: boolean }]>;
 		railFooter?: Snippet<[{ showLabels: boolean }]>;
@@ -50,16 +64,17 @@
 	} = $props();
 </script>
 
-<Root {groups} {activePath}>
+<Root {groups} {activePath} {settings}>
 	<Rail header={railHeader} footer={railFooter} />
 	<Content {banner}>
 		{#snippet bottom()}
 			<!-- Mounting BottomBar is what makes the rail yield narrow widths,
 			     so the strategy check must gate the mount, not the visibility. -->
 			{#if strategy === 'bottom'}
-				<BottomBar items={bottomItems} />
+				<BottomBar items={bottomItems} {more} />
 			{/if}
 		{/snippet}
 		{@render children()}
 	</Content>
+	<Palette {records} {actions} pages={more} />
 </Root>

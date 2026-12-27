@@ -37,6 +37,8 @@
 		groups={shell.groups}
 		activePath={shell.activePath}
 		showLabels={shell.showLabels}
+		onsearch={shell.search ?? undefined}
+		onfold={shell.canFold ? shell.toggleLabels : undefined}
 		{header}
 		{footer}
 		{item}

@@ -38,7 +38,7 @@
 			records.map((e) => ({
 				key: String(e.id),
 				title: e.party,
-				subtitle: `#${e.id} · ${e.date}`,
+				subtitle: `Entry ${e.id} of ${e.date}`,
 				trailing: money(e.cents),
 				badge: e.kind,
 				entry: e
@@ -78,17 +78,18 @@
 
 <div class="flex h-full min-h-0 flex-col gap-3 p-4">
 	<header class="flex items-center gap-3">
-		<h1 class="text-lg font-semibold">Stress · List archetype</h1>
+		<h1 class="text-lg font-semibold">Stress test, list archetype</h1>
 		<a class="text-sm underline underline-offset-2" href="/stress">instrument</a>
 		<a class="text-sm underline underline-offset-2" href="/stress/catalog">catalog archetype</a>
 		<span class="ml-auto text-xs text-muted-foreground">
-			{kit.format.number(view.all.length)} rows · {view.status}
+			{view.status}, {kit.format.number(view.all.length)} rows so far
 		</span>
 	</header>
 
 	<Surface.Root {descriptor} {browse} selected={browse.values.sel || null} class="min-h-0 flex-1">
 		<Surface.List
 			status={view.status}
+			error={view.error}
 			fetching={view.fetching}
 			hasMore={view.hasMore}
 			onloadmore={() => entries.loadMore({ cap: 10_000 })}

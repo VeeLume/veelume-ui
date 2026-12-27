@@ -1,186 +1,202 @@
 <script lang="ts">
-	/**
-	 * The notification funnel, live: fire real notifications into the real
-	 * store. Toasts pop from the ROOT layout's stack (bottom-right) — that
-	 * it works from here is the point: one funnel, mounted once, reachable
-	 * from any code.
-	 */
+	/** Fires real notifications into the real store; the toasts are the app's own. */
 	import {
+		Button,
 		Notify,
-		notify,
-		ingest,
-		notifications,
 		activities,
+		getKitContext,
+		ingest,
+		notify,
+		offerUndo,
 		setActivities,
 		type Activity,
 		type NotifLevel
 	} from '@veelume/ui';
-	import { Button } from '@veelume/ui';
 	import Case from '$lib/gallery/Case.svelte';
+	import Page from '$lib/gallery/Page.svelte';
+	import { framed } from '$lib/gallery/framed';
 
+	const kit = getKitContext();
 	let centerOpen = $state(false);
-	let backlogCounter = 0;
+	let counter = 0;
 
-	// A stand-in for a backend that streams activity snapshots: the demo
-	// owns the list and pushes the whole thing on every change, exactly as
-	// an adapter does.
+	const WORDS: Record<NotifLevel, [string, string]> = {
+		info: ['The price list is new', 'Elm Timber sent it this morning.'],
+		success: ['The order is sent', 'Elm Timber has it now.'],
+		warning: ['Oak boards are running low', '60 m are left. This one stays until you close it.'],
+		error: ['The printer does not answer', 'The delivery note was not printed.']
+	};
+	const fire = (level: NotifLevel) =>
+		notify({ level, title: WORDS[level][0], body: WORDS[level][1] });
+
+	// ── undo ──────────────────────────────────────────────────────────────────
+	const ALL = ['Oak boards, 24 mm', 'Oak veneer', 'Pine battens'];
+	let materials = $state(ALL);
+	let deleted = $state(0);
+	function remove(name: string) {
+		const before = materials;
+		materials = materials.filter((m) => m !== name);
+		offerUndo({
+			title: `${name} deleted`,
+			undo: () => (materials = before.filter((m) => m === name || materials.includes(m))),
+			done: () => deleted++
+		});
+	}
+
+	// ── running work ──────────────────────────────────────────────────────────
+	// Stands in for a backend that sends the whole list with every change.
 	let live: Activity[] = [];
-	let activityCounter = 0;
 	const push = () => setActivities([...live]);
-	const patch = (key: string, phase: Activity['phase']) => {
-		live = live.map((a) => (a.key === key ? { ...a, phase } : a));
-		push();
-	};
-	const end = (key: string) => {
-		live = live.filter((a) => a.key !== key);
-		push();
-	};
-
-	function runStaged() {
-		const key = `demo-run-${activityCounter++}`;
-		const stages = ['Opening archive…', 'Parsing records… (the long part)', 'Building indices…'];
+	function run() {
+		const key = `run-${counter++}`;
+		const set = (stage: string) => {
+			live = live.map((a) => (a.key === key ? { ...a, phase: { type: 'running', stage } } : a));
+			push();
+		};
 		live = [
 			...live,
 			{
 				key,
-				title: 'Game data — demo',
-				phase: { type: 'running', stage: stages[0] },
+				title: 'Price list',
+				phase: { type: 'running', stage: 'Opening the file' },
 				started: Date.now(),
-				source: 'data'
+				source: 'Prices'
 			}
 		];
 		push();
-		stages
-			.slice(1)
-			.forEach((stage, i) =>
-				setTimeout(() => patch(key, { type: 'running', stage }), (i + 1) * 2500)
-			);
+		setTimeout(() => set('Reading the rows'), 2500);
+		setTimeout(() => set('Comparing with last month'), 5000);
 		setTimeout(() => {
-			end(key);
-			// A success worth keeping lands quietly in the log.
+			live = live.filter((a) => a.key !== key);
+			push();
 			ingest(
-				{
-					key: `${key}-done`,
-					level: 'success',
-					title: 'Game data ready — demo',
-					source: 'data'
-				},
+				{ key: `${key}-done`, level: 'success', title: 'The price list is read', source: 'Prices' },
 				{ toast: false }
 			);
 		}, 7500);
 	}
-
 	function toggleWait() {
-		const key = 'demo-wait';
-		if (live.some((a) => a.key === key)) return end(key);
-		live = [
-			...live,
-			{
-				key,
-				title: 'Text patching',
-				phase: { type: 'waiting', reason: 'Waiting for the game to exit' },
-				started: Date.now(),
-				source: 'langpatch'
-			}
-		];
+		const key = 'wait';
+		live = live.some((a) => a.key === key)
+			? live.filter((a) => a.key !== key)
+			: [
+					...live,
+					{
+						key,
+						title: 'Backup',
+						phase: { type: 'waiting', reason: 'Waiting for the disk' },
+						started: Date.now(),
+						source: 'System'
+					}
+				];
 		push();
 	}
-
-	const fire = (level: NotifLevel) =>
-		notify({
-			level,
-			title: `A ${level} notification`,
-			body: level === 'error' ? 'Sticky: stays until dismissed.' : 'Fades on its own.'
-		});
 </script>
 
-<div class="grid max-w-3xl gap-6 p-4">
-	<div>
-		<h2 class="text-lg font-semibold">Notify — one funnel, two surfaces</h2>
-		<p class="text-sm text-muted-foreground">
-			Hearth's design with Starlume's deltas: everything flows through notify()/ingest() into one
-			bounded session log; the toast stack and the center read the same list, the bell counts the
-			unread. info/success fade, warning/error stay — outcomes you glance at versus problems you
-			must act on.
-		</p>
-	</div>
-
-	<Case
-		title="Fire the four levels"
-		note="Toasts appear bottom-right from the root layout's stack. Watch the rail bell's badge count up; open it to see the same entries in the center."
-	>
+<Page
+	title="Notifications and undo"
+	intro="A toast answers something that just happened. Good news goes by itself, a problem stays until it is closed, and nothing goes while you point at it. All of them are kept in the center, except an offer to undo."
+>
+	<Case title="Four levels">
 		<div class="flex flex-wrap gap-2">
-			<Button variant="outline" onclick={() => fire('info')}>Info</Button>
-			<Button variant="outline" onclick={() => fire('success')}>Success</Button>
-			<Button variant="outline" onclick={() => fire('warning')}>Warning</Button>
-			<Button variant="outline" onclick={() => fire('error')}>Error</Button>
+			<Button variant="secondary" onclick={() => fire('info')}>Something new</Button>
+			<Button variant="secondary" onclick={() => fire('success')}>It worked</Button>
+			<Button variant="secondary" onclick={() => fire('warning')}>Take care</Button>
+			<Button variant="secondary" onclick={() => fire('error')}>It failed</Button>
 		</div>
 	</Case>
 
 	<Case
-		title="Source tag and action"
-		note="Starlume's delta: `source` names the module that raised it, rendered as a tag in the center. An action link travels with the notification through both surfaces."
+		title="Undo"
+		note="It is gone at once, and really deleted only when the toast is. Point at the toast to keep it."
 	>
-		<Button
-			variant="outline"
-			onclick={() =>
-				notify({
-					level: 'warning',
-					title: 'A loan fell overdue',
-					body: 'Kindred — due three days ago.',
-					source: 'loans',
-					action: { label: 'Open loans', href: '/loans' }
-				})}
-		>
-			Overdue loan
-		</Button>
+		<ul class="divide-y divide-border rounded-md border border-border">
+			{#each materials as name (name)}
+				<li class="flex items-center gap-3 px-(--pad) py-1 text-sm">
+					<span class="min-w-0 flex-1 truncate">{name}</span>
+					<Button variant="ghost" onclick={() => remove(name)}>Delete</Button>
+				</li>
+			{:else}
+				<li class="px-(--pad) py-2 text-sm text-muted-foreground">No materials left</li>
+			{/each}
+		</ul>
+		<p class="mt-2 text-xs text-muted-foreground">
+			Really deleted: {kit.format.number(deleted)}
+			{#if materials.length < ALL.length}
+				<button class="ml-2 text-primary hover:underline" onclick={() => (materials = ALL)}
+					>Bring all back</button
+				>
+			{/if}
+		</p>
 	</Case>
 
-	<Case
-		title="ingest(): the adapter path"
-		note="Backlog hydrated after a suspended window: enters the log and the badge but does NOT toast — returning to a wall of stale toasts is noise. Keyed, so replaying the same records is a no-op."
-	>
-		<Button
-			variant="outline"
-			onclick={() =>
-				ingest(
-					{
-						key: `demo-backlog-${backlogCounter++}`,
-						level: 'info',
-						title: 'Raised while the window was hidden',
-						source: 'backend',
-						ts: Date.now() - 90_000
-					},
-					{ toast: false }
-				)}
-		>
-			Hydrate one backlog entry
-		</Button>
-	</Case>
-
-	<Case
-		title="Live activity: the second store"
-		note="Mutable state beside the immutable log. Activities render under 'Now' in the center (elapsed time while running, no timer while waiting), the bell carries a busy mark, and nothing here is dismissable or unread — rows leave when the work does. The staged run ends in a QUIET success entry: logged, badged, never toasted."
-	>
+	<Case title="With something to do" note="An action leads somewhere, or does something.">
 		<div class="flex flex-wrap gap-2">
-			<Button variant="outline" onclick={runStaged}>Run a staged task</Button>
-			<Button variant="outline" onclick={toggleWait}>Toggle a wait</Button>
+			<Button
+				variant="secondary"
+				onclick={() =>
+					notify({
+						level: 'warning',
+						title: 'A loan is overdue',
+						body: 'Kindred was due three days ago.',
+						source: 'Loans',
+						action: { label: 'Open loans', href: '/loans' }
+					})}>Leads to a page</Button
+			>
+			<Button
+				variant="secondary"
+				onclick={() =>
+					notify({
+						level: 'error',
+						title: 'The backup did not run',
+						body: 'The disk was full.',
+						source: 'System',
+						action: { label: 'Run it now', onclick: run }
+					})}>Does something</Button
+			>
 		</div>
-		<p class="mt-2 text-xs text-muted-foreground">
-			{activities.items.length} running or waiting
-		</p>
 	</Case>
 
 	<Case
-		title="Bell + Center, composed locally"
-		note="The same parts the rail uses, in a page context — on the DEFAULT placement, deliberately: below-end would once have clipped against this scroll container's left edge (this exact case carried a manual override), but Popup's shift now slides the panel inside the clipping ancestors on its own. Opening marks everything read — a badge that survives looking at the list lies."
+		title="Bell and center"
+		note="The count goes once the center has been opened. What came while the app was asleep is kept there without a toast."
 	>
-		<div class="relative inline-flex">
-			<Notify.Bell onclick={() => (centerOpen = !centerOpen)} />
-			<Notify.Center open={centerOpen} onclose={() => (centerOpen = false)} />
+		<div class="flex flex-wrap items-center gap-2">
+			<div class="relative inline-flex">
+				<Notify.Bell onclick={() => (centerOpen = !centerOpen)} />
+				<Notify.Center open={centerOpen} onclose={() => (centerOpen = false)} />
+			</div>
+			<Button
+				variant="secondary"
+				onclick={() =>
+					ingest(
+						{
+							key: `late-${counter++}`,
+							level: 'info',
+							title: 'A delivery came while you were away',
+							source: 'Stock',
+							ts: Date.now() - 90_000
+						},
+						{ toast: false }
+					)}>Something came meanwhile</Button
+			>
 		</div>
-		<p class="mt-2 text-xs text-muted-foreground">
-			{notifications.items.length} in the log · {notifications.unread} unread
-		</p>
 	</Case>
-</div>
+
+	<Case title="Work that is running" note="Stands on top in the center and leaves when it is over.">
+		<div class="flex flex-wrap items-center gap-2">
+			<Button variant="secondary" onclick={run}>Read a price list</Button>
+			<Button variant="secondary" onclick={toggleWait}>Start or stop waiting</Button>
+			<span class="text-xs text-muted-foreground"
+				>{kit.format.number(activities.items.length)} running or waiting</span
+			>
+		</div>
+	</Case>
+
+	<Case title="The list on a page" note="What the center shows, for a phone." frame={false}>
+		<div class="overflow-hidden rounded-lg border border-border bg-card"><Notify.List /></div>
+	</Case>
+</Page>
+
+<!-- The phone frame is a page alone, without the app's own stack. -->
+{#if framed}<Notify.Toasts />{/if}

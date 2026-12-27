@@ -25,6 +25,8 @@
 	 */
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { getKitContext } from '../context/index.js';
+	import Icon from '../icon/Icon.svelte';
+	import { breakpoints } from '../theme/breakpoints.svelte.js';
 	import { getSurfaceContext } from './context.js';
 	import Tab from './Tab.svelte';
 	import type { Workset } from './workset.svelte.js';
@@ -159,15 +161,15 @@
 		tabindex={-1}
 		{onkeydown}
 	>
-		{#if onback}
+		{#if onback && !(s.beside ?? breakpoints.isSplit)}
 			<button
 				type="button"
-				class="mr-1 mb-1 grid size-9 shrink-0 place-items-center rounded-md border
-				       border-input md:hidden"
+				class="mr-1 mb-1 grid size-(--control) shrink-0 place-items-center rounded-md border
+				       border-input"
 				aria-label={kit.labels.back()}
 				onclick={onback}
 			>
-				←
+				<Icon icon="back" />
 			</button>
 		{/if}
 		{#each workset.tabs as t (t.key)}
@@ -180,7 +182,7 @@
 				muted={!t.pinned}
 				tabKey={t.key}
 				focusable={isActive}
-				title={t.pinned ? label(t.key) : `${label(t.key)} — ${kit.labels.tabPreviewHint()}`}
+				title={t.pinned ? label(t.key) : kit.labels.tabPreviewHint({ title: label(t.key) })}
 				onclick={() => {
 					workset.activate(t.key);
 					onactivate(t.key);
@@ -219,7 +221,7 @@
 							       group-hover:pointer-events-auto group-hover:opacity-100
 							       {isActive ? 'opacity-100' : 'pointer-events-none opacity-0'}"
 							aria-label={kit.labels.tabOpenBelow()}
-							title={kit.labels.tabOpenBelow()}
+							data-tip={kit.labels.tabOpenBelow()}
 							onclick={() => onbelow(t.key)}
 						>
 							⊟

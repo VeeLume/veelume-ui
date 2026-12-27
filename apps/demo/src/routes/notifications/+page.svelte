@@ -8,28 +8,30 @@
 	 *
 	 * Same policy as the Center: arriving marks everything read.
 	 */
-	import { Notify, clearAll, markAllRead, notifications } from '@veelume/ui';
+	import {
+		Button,
+		Notify,
+		Page,
+		PageHeader,
+		getKitContext,
+		clearAll,
+		markAllRead,
+		notifications
+	} from '@veelume/ui';
 
+	const kit = getKitContext();
 	$effect(() => {
 		markAllRead();
 	});
 </script>
 
-<div class="mx-auto max-w-2xl space-y-4 p-4">
-	<div class="flex items-center justify-between">
-		<h1 class="text-lg font-semibold">Notifications</h1>
-		{#if notifications.items.length > 0}
-			<button
-				type="button"
-				class="text-xs text-muted-foreground underline-offset-2 hover:underline"
-				onclick={clearAll}
-			>
-				Clear all
-			</button>
-		{/if}
-	</div>
-
-	<div class="overflow-hidden rounded-lg border border-border bg-card">
-		<Notify.List />
-	</div>
-</div>
+<Page>
+	<PageHeader title="Notifications">
+		{#snippet actions()}
+			{#if notifications.items.length > 0}
+				<Button variant="secondary" onclick={clearAll}>{kit.labels.clearAll()}</Button>
+			{/if}
+		{/snippet}
+	</PageHeader>
+	<div class="min-h-0 flex-1 overflow-auto"><Notify.List /></div>
+</Page>

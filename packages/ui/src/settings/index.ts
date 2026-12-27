@@ -26,8 +26,9 @@ import Page from './Page.svelte';
 import Section from './Section.svelte';
 import Row from './Row.svelte';
 import Placeholder from './Placeholder.svelte';
+import Shortcuts from './Shortcuts.svelte';
 
-export const Settings = { Root, List, Page, Section, Row, Placeholder };
+export const Settings = { Root, List, Page, Section, Row, Placeholder, Shortcuts };
 
 export { getSettingsContext, type SettingsContext } from './context.js';
 export type { SettingsCategory } from './types.js';

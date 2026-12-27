@@ -1,13 +1,11 @@
 <script lang="ts">
 	/**
-	 * The icon-slot spinner for a busy action. Sized to match an action icon
-	 * (`size-4`) so a button does not resize when its work starts — the same
-	 * reasoning as `Surface.List` reserving its throbber track.
+	 * Work is running, in an icon's place and at an icon's size, so a button does
+	 * not resize when its work starts.
 	 */
+	import Icon from '../icon/Icon.svelte';
+
 	let { class: klass = '' }: { class?: string } = $props();
 </script>
 
-<span
-	class="size-4 shrink-0 animate-spin rounded-full border-2 border-current/30 border-t-current {klass}"
-	aria-hidden="true"
-></span>
+<Icon icon="loading" class="animate-spin {klass}" />

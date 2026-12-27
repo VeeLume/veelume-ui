@@ -59,7 +59,7 @@
 	label={kit.labels.notifications()}
 	class="flex max-h-96 w-80 flex-col overflow-hidden"
 >
-	<header class="flex shrink-0 items-center justify-between border-b border-border px-3 py-2">
+	<header class="flex shrink-0 items-center justify-between border-b border-border px-(--pad) py-2">
 		<span class="text-sm font-semibold">{kit.labels.notifications()}</span>
 		{#if notifications.items.length > 0}
 			<button

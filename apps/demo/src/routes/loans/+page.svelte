@@ -13,15 +13,18 @@
 	 */
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { Plus } from 'lucide-svelte';
 	import {
 		Actions,
-		ConfirmDialog,
-		DetailHeader,
+		Notice,
+		NothingYet,
+		Page,
+		PageHeader,
+		Placeholder,
 		StatusBadge,
 		Surface,
 		createBrowseState,
 		getKitContext,
+		ingest,
 		notify,
 		resolveStatus,
 		type Action,
@@ -34,17 +37,19 @@
 		loanYear,
 		createLoan,
 		returnLoan,
-		cancelLoan,
+		dropDraft,
+		leaving,
 		markLost,
 		archiveLoan
 	} from '$lib/loans.svelte';
+	import { keys } from '$lib/keys';
 	import type { Loan, LoanStatus } from '$lib/fixtures/loans';
 
 	const kit = getKitContext();
 
 	type LoanRow = Row & { loan: Loan; overdue: boolean };
 
-	const YEARS = ['2024', '2025', '2026'];
+	const YEARS = ['2026', '2025', '2024'];
 
 	// URL drives scope, so a shared link opens the same year.
 	$effect(() => {
@@ -65,20 +70,22 @@
 		// 1:1 — a CRUD surface's degenerate derive. Same signature the catalog
 		// uses to collapse N records into one row.
 		derive: (records: Loan[]): LoanRow[] =>
-			records.map((l) => ({
-				key: l.id,
-				title: l.title,
-				subtitle: `${l.borrower} · ${kit.format.date(l.due_on, { dateStyle: 'medium' })}`,
-				trailing: l.fine_cents
-					? kit.format.number(l.fine_cents / 100, { style: 'currency', currency: 'EUR' })
-					: undefined,
-				badge: resolveStatus(loanStatusMap, l.status) ?? undefined,
-				href: `/loans?${new URLSearchParams({ ...Object.fromEntries(page.url.searchParams), id: l.id })}`,
-				loan: l,
-				// Derived, not stored — so filtering on it requires derive-then-filter
-				// exactly as the catalog's `owned` does.
-				overdue: l.status === 'out' && l.due_on < today
-			})),
+			records
+				.filter((l) => !leaving.has(l.id))
+				.map((l) => ({
+					key: l.id,
+					title: l.title,
+					subtitle: `${l.borrower} until ${kit.format.date(l.due_on, { dateStyle: 'medium' })}`,
+					trailing: l.fine_cents
+						? kit.format.number(l.fine_cents / 100, { style: 'currency', currency: 'EUR' })
+						: undefined,
+					badge: resolveStatus(loanStatusMap, l.status) ?? undefined,
+					href: `/loans?${new URLSearchParams({ ...Object.fromEntries(page.url.searchParams), id: l.id })}`,
+					loan: l,
+					// Derived, not stored — so filtering on it requires derive-then-filter
+					// exactly as the catalog's `owned` does.
+					overdue: l.status === 'out' && l.due_on < today
+				})),
 		searchIn: (r: LoanRow) => [r.title, r.loan.borrower, r.loan.note],
 		facets: [
 			{
@@ -129,7 +136,7 @@
 	const selected = $derived(selectedId ? loans.byKey(selectedId) : undefined);
 
 	let noteDraft = $state<string | null>(null);
-	let message = $state<string | null>(null);
+	let message = $state<{ text: string; failed?: boolean } | null>(null);
 
 	const note = $derived(noteDraft ?? selected?.note ?? '');
 
@@ -139,79 +146,93 @@
 		return `/loans?${p}`;
 	}
 
-	async function act(label: string, fn: () => Promise<unknown>) {
+	const years = $derived({
+		label: 'Year',
+		choices: YEARS.map((y) => ({
+			key: y,
+			label: y,
+			current: y === loanYear(),
+			href: withParams({ year: y, id: null })
+		}))
+	});
+
+	/** Beside the record when it is open, else as a toast. */
+	function said(loan: Loan, text: string) {
+		if (loan.id === selectedId) message = { text };
+		else notify({ level: 'success', title: `${loan.title}: ${text}`, source: 'Loans' });
+	}
+	async function act(loan: Loan, text: string, fn: () => Promise<unknown>) {
 		message = null;
 		try {
-			const result = await fn();
-			message = typeof result === 'string' ? `${label} → replacement ${result}` : `${label} ✓`;
+			await fn();
+			said(loan, text);
 		} catch (e) {
-			const err = e as { kind?: string; message?: string };
-			message = `${label} failed: ${err.message ?? err.kind ?? 'error'}`;
-			// The funnel answers "where does a failed closer surface": inline
-			// beside the form AND as a sticky toast that outlives navigating
-			// away, with the row preserved in the center.
-			notify({
-				level: 'error',
-				title: `${label} failed`,
-				body: err.message ?? err.kind ?? 'error',
-				source: 'loans'
-			});
+			const why = (e as { message?: string }).message;
+			const open = loan.id === selectedId;
+			if (open) message = { text: why ?? 'Nobody knows why.', failed: true };
+			// Said where it happened. The center keeps it for later, and only shows a
+			// toast when nothing else has said it.
+			ingest(
+				{
+					key: `loan-failed-${Date.now()}`,
+					level: 'error',
+					title: `${loan.title} was not changed`,
+					body: why,
+					source: 'Loans'
+				},
+				{ toast: !open }
+			);
 		}
 	}
 
 	/**
-	 * The destructive closers route through the decision gate: the ⋮ entry
-	 * only STAGES the action, ConfirmDialog runs it. The dialog names the
-	 * consequence, never restates the label.
+	 * The four closers, for the menu of a record and of a row alike. They are made for
+	 * the loan they are given, not for the one that is open: an undo runs later, when
+	 * another may be. Each one that destroys says what guards it.
 	 */
-	let confirming = $state<null | {
-		title: string;
-		description: string;
-		confirmLabel: string;
-		run: () => void;
-	}>(null);
-
-	/**
-	 * The four closers are tier ③, not a row of buttons: they are rare, two are
-	 * destructive, and none of them is the forward action. Putting them behind
-	 * the `⋮` is what leaves the top-right slot free for the one thing a user
-	 * came to do.
-	 */
-	const closers = $derived<Action[]>(
-		selected
-			? [
-					{ label: 'Return', onclick: () => act('Returned', () => returnLoan(selected.id)) },
-					{
-						label: 'Cancel draft',
-						destructive: true,
-						disabled: selected.status !== 'draft',
-						onclick: () =>
-							(confirming = {
-								title: 'Cancel this draft?',
-								description: `"${selected.title}" is deleted outright — a draft has no history to keep.`,
-								confirmLabel: 'Cancel draft',
-								run: () =>
-									act('Cancelled', async () => {
-										await cancelLoan(selected.id);
-										await goto(withParams({ id: null }));
-									})
-							})
-					},
-					{
-						label: 'Mark lost',
-						destructive: true,
-						onclick: () =>
-							(confirming = {
-								title: 'Mark as lost?',
-								description: `"${selected.title}" closes with a replacement fine for ${selected.borrower}.`,
-								confirmLabel: 'Mark lost',
-								run: () => act('Marked lost', () => markLost(selected.id))
-							})
-					},
-					{ label: 'Archive', onclick: () => act('Archived', () => archiveLoan(selected.id)) }
-				]
-			: []
-	);
+	const closers = (loan: Loan): Action[] => [
+		{
+			label: 'Return',
+			icon: 'undo',
+			shortcut: keys.returned,
+			onclick: () => act(loan, 'Returned.', () => returnLoan(loan.id))
+		},
+		{
+			label: 'Archive',
+			icon: 'archive',
+			onclick: () => act(loan, 'Archived.', () => archiveLoan(loan.id))
+		},
+		{
+			label: 'Mark lost',
+			icon: 'warning',
+			destructive: true,
+			guard: {
+				ask: `Mark ${loan.title} as lost?`,
+				because: `The loan closes, and ${loan.borrower} gets a new one with the fine for replacing it.`
+			},
+			// What fails here is said in the question, which stays open.
+			onclick: async () => {
+				const replacement = await markLost(loan.id);
+				said(loan, `Marked lost. Its replacement is ${replacement}.`);
+			}
+		},
+		{
+			label: 'Delete draft',
+			icon: 'delete',
+			shortcut: keys.deleteDraft,
+			destructive: true,
+			disabled: loan.status !== 'draft',
+			guard: {
+				undone: `Draft for ${loan.title} deleted`,
+				undo: () => leaving.delete(loan.id),
+				done: () => void dropDraft(loan)
+			},
+			onclick: () => {
+				leaving.add(loan.id);
+				if (loan.id === selectedId) void goto(withParams({ id: null }));
+			}
+		}
+	];
 
 	/** Create, then open it — a new record you cannot see is not a create. */
 	async function newLoan() {
@@ -220,41 +241,34 @@
 			const id = await createLoan();
 			await goto(withParams({ id }));
 		} catch (e) {
-			message = `Create failed: ${(e as { message?: string }).message ?? 'error'}`;
+			message = { text: (e as { message?: string }).message ?? 'Nobody knows why.', failed: true };
 		}
 	}
 
 	async function saveNote() {
-		if (!selectedId) return;
-		await act('Saved', () => loans.save(selectedId, { note }));
+		if (!selected || !selectedId) return;
+		await act(selected, 'Saved.', () => loans.save(selectedId, { note }));
 		noteDraft = null;
 	}
 </script>
 
 <!--
-	Configuration B — the escalation. The year selector is surface chrome: it
-	changes what BOTH panes are looking at, so it belongs to neither and cannot
-	ride in the list header. That, and only that, is what earns this surface a
-	toolbar — note what the toolbar does NOT hold: no title (the nav rail already
-	says "Loans"), no search, no filters, no count. Those went into the list,
-	where the thing they act on lives.
+	The year is what the whole page is about, both panes included, so it stands
+	beside the page's title. Search, filters and "New loan" act on the list and
+	live in it.
 -->
-<div class="flex h-full min-h-0 flex-col">
+<Page>
+	<PageHeader
+		title="Loans"
+		scope={years}
+		age={{
+			at: loans.updatedAt,
+			limit: 60 * 60_000,
+			onrefresh: () => loans.refresh(),
+			busy: loans.status === 'refreshing'
+		}}
+	/>
 	<Surface.Root {descriptor} {browse} selected={selectedId} class="min-h-0 flex-1 gap-0">
-		<Surface.Toolbar>
-			{#snippet leading()}
-				<div class="flex shrink-0 rounded-md border border-input p-0.5 text-xs">
-					{#each YEARS as y (y)}
-						<a
-							href={withParams({ year: y, id: null })}
-							class="rounded px-2 py-1 {loanYear() === y ? 'bg-accent text-accent-foreground' : ''}"
-							>{y}</a
-						>
-					{/each}
-				</div>
-			{/snippet}
-		</Surface.Toolbar>
-
 		<Surface.Split>
 			{#snippet list()}
 				<!-- Tier ① for the LIST: the one thing you came to the list to start.
@@ -262,30 +276,33 @@
 				     rather than in the toolbar above. -->
 				<Surface.List
 					status={loans.status}
+					error={loans.error}
 					fetching={loans.status === 'loading' || loans.status === 'refreshing'}
 					hasMore={loans.hasMore}
 					onloadmore={() => loans.loadMore()}
-					updatedAt={loans.updatedAt}
 					onrefresh={() => loans.refresh()}
-					action={{ label: 'New loan', icon: Plus, onclick: newLoan }}
-				/>
+					menu={(r: LoanRow) => closers(r.loan)}
+					action={{ label: 'New loan', icon: 'add', shortcut: keys.newLoan, onclick: newLoan }}
+				>
+					{#snippet empty()}
+						<NothingYet title="Nothing lent in {loanYear()}" icon="library" />
+					{/snippet}
+				</Surface.List>
 			{/snippet}
 
 			{#snippet detail()}
-				<div
-					class="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-border bg-card"
-				>
+				<Surface.Pane>
 					{#if selected}
-						<!-- Same 56px bar and 36px controls as the toolbar above the list,
+						<!-- The same bar and controls as the toolbar above the list,
 						     so nothing shifts when you move between them. -->
-						<DetailHeader title={selected.title} onback={() => goto(withParams({ id: null }))}>
+						<PageHeader title={selected.title} onback={() => goto(withParams({ id: null }))}>
 							{#snippet actions()}
 								<Actions
 									primary={{ label: kit.labels.save(), onclick: saveNote }}
-									overflow={closers}
+									overflow={closers(selected)}
 								/>
 							{/snippet}
-						</DetailHeader>
+						</PageHeader>
 
 						<div class="min-h-0 flex-1 overflow-auto p-4">
 							<dl class="grid grid-cols-[8rem_1fr] gap-y-1 text-sm">
@@ -317,33 +334,24 @@
 							<label class="mt-4 block text-xs text-muted-foreground" for="note">Note</label>
 							<input
 								id="note"
-								class="mt-1 h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+								class="mt-1 h-(--control) w-full rounded-md border border-input bg-field px-3 text-sm"
 								value={note}
 								oninput={(e) => (noteDraft = e.currentTarget.value)}
 							/>
 
 							{#if message}
-								<p class="mt-3 rounded bg-muted p-2 text-xs">{message}</p>
+								<Notice
+									class="mt-3"
+									tone={message.failed ? 'destructive' : 'success'}
+									title={message.failed ? 'That did not work' : undefined}>{message.text}</Notice
+								>
 							{/if}
 						</div>
 					{:else}
-						<p class="p-4 text-sm text-muted-foreground">Pick a loan.</p>
+						<Placeholder>Pick a loan.</Placeholder>
 					{/if}
-				</div>
+				</Surface.Pane>
 			{/snippet}
 		</Surface.Split>
 	</Surface.Root>
-</div>
-
-<ConfirmDialog
-	open={confirming !== null}
-	title={confirming?.title ?? ''}
-	description={confirming?.description}
-	confirmLabel={confirming?.confirmLabel}
-	destructive
-	onclose={() => (confirming = null)}
-	onconfirm={() => {
-		confirming?.run();
-		confirming = null;
-	}}
-/>
+</Page>

@@ -27,6 +27,8 @@
 	import { getKitContext } from '../context/index.js';
 	import Bar from '../actions/Bar.svelte';
 	import Button from '../actions/Button.svelte';
+	import Notice from '../state/Notice.svelte';
+	import { moveBox, type Scroller } from '../scroll/index.js';
 	import type { WizardHeaderProps, WizardStep } from './types.js';
 
 	let {
@@ -36,7 +38,9 @@
 		onskip = undefined,
 		finishLabel = undefined,
 		busy = false,
+		problem = undefined,
 		header = undefined,
+		scroll = undefined,
 		class: klass = ''
 	}: {
 		/** Reactive: a `$derived` list may grow or shrink between renders. */
@@ -53,8 +57,12 @@
 		finishLabel?: string;
 		/** Disables both footer actions while the finish runs. */
 		busy?: boolean;
+		/** Why finishing did not work. It stands on the last step, where Finish is. */
+		problem?: string;
 		/** Replaces the default header Bar. */
 		header?: Snippet<[WizardHeaderProps]>;
+		/** To move it from outside: `createScroller()`. */
+		scroll?: Scroller;
 		class?: string;
 	} = $props();
 
@@ -67,6 +75,18 @@
 	 */
 	const safeIndex = $derived(Math.min(index, Math.max(0, steps.length - 1)));
 	const current = $derived(steps[safeIndex]);
+	// Every step begins at its top, however far down the one before it was read, and
+	// has the focus: a reader hears its title, and Tab goes on to its first field.
+	let body = $state<HTMLElement | null>(null);
+	// svelte-ignore state_referenced_locally
+	let before = safeIndex;
+	$effect(() => {
+		const now = safeIndex;
+		if (!body || now === before) return;
+		before = now;
+		moveBox(body, () => ({ top: 0 }));
+		body.focus({ preventScroll: true });
+	});
 	const atEnd = $derived(safeIndex >= steps.length - 1);
 
 	/** Absent gate = passable. No per-step bookkeeping to reset, and a step
@@ -88,7 +108,7 @@
 			<Bar>
 				<h2 class="min-w-0 flex-1 truncate text-sm font-semibold">{current.title}</h2>
 				{#if current.tag}
-					<span class="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+					<span class="shrink-0 rounded-sm bg-muted px-2 py-0.5 text-xs text-muted-foreground">
 						{current.tag}
 					</span>
 				{/if}
@@ -100,11 +120,25 @@
 			</Bar>
 		{/if}
 
-		<div class="min-h-0 flex-1 overflow-auto p-4">
-			{@render current.step()}
+		<div
+			bind:this={body}
+			class="min-h-0 flex-1 overflow-auto p-(--pad) outline-none"
+			role="group"
+			aria-label={current.title}
+			tabindex="-1"
+			data-first
+			{@attach scroll?.connect}
+		>
+			{#if problem && atEnd}
+				<Notice tone="destructive" class="mb-4">{problem}</Notice>
+			{/if}
+			{#if current.note}<p class="mb-4 text-sm text-muted-foreground">{current.note}</p>{/if}
+			<div>{@render current.step()}</div>
 		</div>
 
-		<footer class="flex h-14 shrink-0 items-center gap-2 border-t border-border px-3">
+		<footer
+			class="vk-bar flex h-(--bar) shrink-0 items-center gap-2 border-t border-border px-(--pad)"
+		>
 			<!-- Progress as text, not a bar: the count is exact and a reactive
 			     list makes a percentage a moving target — "2 of 5" that becomes
 			     "2 of 7" is honest, a bar that jumps backwards is not. -->
@@ -115,7 +149,7 @@
 				<!-- Back is always free — it never validates. Only forward can be
 				     gated, so a user can never be trapped on a step. -->
 				<Button
-					variant="outline"
+					variant="secondary"
 					onclick={() => go(safeIndex - 1)}
 					disabled={safeIndex === 0 || busy}
 				>

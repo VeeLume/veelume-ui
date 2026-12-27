@@ -18,33 +18,27 @@
 	 *   - click previews (one preview slot, replaced by the next click),
 	 *     double-click pins — the VS Code move that stops tab garbage
 	 *
-	 * Expansion (the caret) STAYS, deliberately, beside the workbench: it is
-	 * the Expand niche — a shallow in-place peek at the variants without
-	 * selecting anything. Having both on one surface is the point of the
-	 * prototype: feel which one you reach for, and when.
+	 * The caret opens a work's editions as rows under it, which peeks at them
+	 * without selecting anything.
 	 */
 	import {
 		Surface,
-		Expand,
 		createExpansion,
+		Card,
 		Compare,
+		Facts,
+		Icon,
+		ShortList,
 		RadioGroup,
 		Placeholder,
-		DetailHeader,
+		PageHeader,
+		StatusBadge,
 		Button,
 		createBrowseState,
 		getKitContext
 	} from '@veelume/ui';
-	import type { GroupDef, CompareAttribute } from '@veelume/ui';
-	import {
-		editions,
-		shelf,
-		deriveWorks,
-		toggleShelf,
-		type WorkRow,
-		type ShelfState
-	} from '$lib/library.svelte';
-	import type { Edition } from '$lib/fixtures/library';
+	import type { GroupDef, CompareAttribute, StatusMap } from '@veelume/ui';
+	import { editions, shelf, deriveWorks, toggleShelf, type WorkRow } from '$lib/library.svelte';
 	import { catalogWorkset } from '$lib/workset.svelte';
 
 	const kit = getKitContext();
@@ -98,6 +92,7 @@
 	const base = {
 		sources: () => works,
 		derive: (rs: WorkRow[]) => rs,
+		under: (r: WorkRow) => r.editions,
 		searchIn: (r: WorkRow) => [r.title, r.author],
 		facets: [
 			{
@@ -213,7 +208,10 @@
 	}
 
 	// Domain data, which is the only thing this page should be defining.
-	const SHELF_SYMBOL = { owned: '●', want: '♡', none: '○' } as const;
+	const shelfMap: StatusMap = {
+		owned: { label: () => 'Owned', tone: 'success' },
+		want: { label: () => 'Wanted', tone: 'info' }
+	};
 	const NEXT_SHELF_LABEL = {
 		owned: 'Mark as wanted',
 		want: 'Remove from shelf',
@@ -231,7 +229,7 @@
 <!--
 	Configuration A — no toolbar. The catalog has no chrome that belongs to
 	neither pane, so it has no page bar: search and filters ride in the list's own
-	header, and the 56px a toolbar would have cost goes to rows instead.
+	header, and the height a toolbar would have cost goes to rows instead.
 
 	⚑ Everything below is COMPOSITION plus DATA. No element in this file styles
 	anything — the demo exists to exercise the kit, so a class string here would
@@ -241,12 +239,13 @@
 	{descriptor}
 	{browse}
 	selected={active}
+	expansion={expanded}
 	collapsed={browse.values.list === 'closed'}
 	oncollapse={(next) => browse.set('list', next ? 'closed' : 'open')}
 >
 	<Surface.Split>
 		{#snippet list()}
-			<Surface.List {status}>
+			<Surface.List {status} onselect={(r) => openWork((r as WorkRow).work)}>
 				{#snippet headerPanel()}
 					<!-- A view option, so it rides in the filter panel beside sort
 					     rather than eating the header width search needs — and through
@@ -258,27 +257,6 @@
 						value={browse.values.group}
 						onchange={(v) => browse.set('group', v)}
 					/>
-				{/snippet}
-				{#snippet row(r: WorkRow, isSelected: boolean)}
-					<!-- Both gestures, which is why the kit splits them: the caret peeks
-					     at the editions in place, the body opens the workbench. Pinning
-					     rides `onselect` via `workset.activate` — a second activation of
-					     the same row promotes it. -->
-					<Expand.Row
-						title={r.title}
-						subtitle="{r.author} · {kit.format.number(r.total)} editions · from {r.firstYear}"
-						open={expanded.has(r.key)}
-						ontoggle={() => expanded.toggle(r.key)}
-						selected={isSelected}
-						onselect={() => openWork(r.key)}
-					>
-						{#snippet right()}{r.badge ?? ''} {r.trailing}{/snippet}
-						<!-- The expansion is NESTED ROWS, not a bespoke list: leaves are
-						     the same component one level in. -->
-						{#each r.members as m (m.edition.id)}
-							{@render editionRow(m, 1)}
-						{/each}
-					</Expand.Row>
 				{/snippet}
 			</Surface.List>
 		{/snippet}
@@ -306,7 +284,7 @@
 									active={comparing}
 									onclick={() => browse.set('compare', comparing ? '' : 'tabs')}
 								>
-									⊞ Compare {compareEntities.length}
+									Compare {compareEntities.length}
 								</Surface.Tab>
 							{/if}
 						{/snippet}
@@ -332,7 +310,7 @@
 							{@render workPane(activeWork)}
 						{:else}
 							<Placeholder>
-								Select a work to preview it. Click previews, a second click pins, ⊟ opens a second
+								Pick a work to look at it. A second click keeps its tab, and a tab can open a second
 								pane below.
 							</Placeholder>
 						{/if}
@@ -352,42 +330,40 @@
 <!-- The record view: a header, the facts, and the editions as rows. Every part
      of it is a kit part; what is app-specific is WHICH facts and which rows. -->
 {#snippet workPane(w: WorkRow, onclose?: () => void)}
-	<DetailHeader title={w.title} onback={onclose} backOnDesktop={!!onclose}>
+	<PageHeader title={w.title} onback={onclose} backAlways={!!onclose}>
 		{#snippet actions()}
 			{#if onclose}
-				<Button variant="ghost" size="icon" onclick={onclose} title="Close pane">✕</Button>
+				<Button variant="ghost" size="icon" onclick={onclose} title="Close this pane"
+					><Icon icon="close" /></Button
+				>
 			{/if}
 		{/snippet}
-	</DetailHeader>
+	</PageHeader>
 	<Surface.PaneBody>
-		<Expand.Facts
-			facts={[
-				{ label: 'Author', value: w.author },
-				{ label: 'First published', value: String(w.firstYear) },
-				{ label: 'Owned', value: `${w.ownedCount}/${w.total}` },
-				{ label: 'Rating', value: kit.format.number(w.rating, { minimumFractionDigits: 1 }) }
-			]}
-		/>
-		{#each w.members as m (m.edition.id)}
-			{@render editionRow(m)}
-		{/each}
+		<div class="grid gap-(--gap)">
+			<Facts
+				facts={[
+					{ label: 'Author', value: w.author },
+					{ label: 'First published', value: String(w.firstYear) },
+					{ label: 'Owned', value: `${w.ownedCount} of ${w.total}` },
+					{ label: 'Rating', value: kit.format.number(w.rating, { minimumFractionDigits: 1 }) }
+				]}
+			/>
+			<Card title="Editions" flush>
+				<ShortList rows={w.editions}>
+					{#snippet row(e: WorkRow)}
+						{@const m = e.members[0]}
+						<span class="min-w-0 flex-1">
+							<span class="block">{e.title}</span>
+							<span class="block text-xs text-muted-foreground tabular-nums">{e.firstYear}</span>
+						</span>
+						{#if m.state !== 'none'}<StatusBadge status={m.state} map={shelfMap} />{/if}
+						<Button variant="ghost" onclick={() => toggleShelf(m.edition.id)}
+							>{NEXT_SHELF_LABEL[m.state]}</Button
+						>
+					{/snippet}
+				</ShortList>
+			</Card>
+		</div>
 	</Surface.PaneBody>
-{/snippet}
-
-<!-- One edition, used by BOTH the list's expansion and the record pane — the
-     same component at two indents rather than two lists that drift. -->
-{#snippet editionRow(m: { edition: Edition; state: ShelfState }, indent = 0)}
-	<Expand.Row title={m.edition.format} {indent}>
-		{#snippet gutter()}
-			<Button
-				variant="outline"
-				size="icon"
-				title={NEXT_SHELF_LABEL[m.state]}
-				onclick={() => toggleShelf(m.edition.id)}
-			>
-				{SHELF_SYMBOL[m.state]}
-			</Button>
-		{/snippet}
-		{#snippet right()}{m.edition.year}{/snippet}
-	</Expand.Row>
 {/snippet}

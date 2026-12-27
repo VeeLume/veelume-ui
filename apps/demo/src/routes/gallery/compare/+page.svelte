@@ -151,6 +151,26 @@
 	</Case>
 
 	<Case
+		title="with no room for the columns"
+		note="One attribute after the other, with everybody's value under it. On the right two still fit as a table."
+		frame={false}
+	>
+		<div class="grid items-start gap-(--gap) sm:grid-cols-[22rem_1fr]">
+			<div class="rounded-lg border border-border bg-card">
+				<Compare entities={ships} {attributes} keyOf={(s) => s.key} labelOf={(s) => s.name} />
+			</div>
+			<div class="rounded-lg border border-border bg-card">
+				<Compare
+					entities={ships.slice(0, 2)}
+					{attributes}
+					keyOf={(s) => s.key}
+					labelOf={(s) => s.name}
+				/>
+			</div>
+		</div>
+	</Case>
+
+	<Case
 		title="nothing selected"
 		note="Absence is neutral here too — an empty entity list renders the bag's message, not an empty grid."
 		frame={false}

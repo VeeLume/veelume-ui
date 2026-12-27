@@ -140,8 +140,8 @@
 
 <div class="flex h-full min-h-0 flex-col gap-3 p-4">
 	<header class="flex flex-wrap items-center gap-2">
-		<h1 class="text-lg font-semibold">Stress · 1.5M</h1>
-		<Button variant="outline" onclick={warm}>Build dataset</Button>
+		<h1 class="text-lg font-semibold">Stress test with 1.5M rows</h1>
+		<Button variant="secondary" onclick={warm}>Build dataset</Button>
 		{#if warmMs !== null}
 			<span class="text-xs text-muted-foreground">generated in {warmMs} ms</span>
 		{/if}
@@ -154,16 +154,19 @@
 	<!-- Controls. Plain, because the point is the numbers below them. -->
 	<div class="flex flex-wrap items-center gap-2">
 		<input
-			class="h-9 w-64 rounded-md border border-input bg-background px-3 text-sm"
+			class="h-(--control) w-64 rounded-md border border-input bg-field px-3 text-sm"
 			placeholder="Search party or id…"
 			bind:value={search}
 		/>
-		<select class="h-9 rounded-md border border-input bg-background px-2 text-sm" bind:value={kind}>
+		<select
+			class="h-(--control) rounded-md border border-input bg-field px-2 text-sm"
+			bind:value={kind}
+		>
 			<option value="">any kind</option>
 			{#each KINDS as k (k)}<option value={k}>{k}</option>{/each}
 		</select>
 		<select
-			class="h-9 rounded-md border border-input bg-background px-2 text-sm"
+			class="h-(--control) rounded-md border border-input bg-field px-2 text-sm"
 			bind:value={order}
 		>
 			{#each ORDERS as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
@@ -174,7 +177,7 @@
 		<label class="flex items-center gap-1 text-sm">
 			cap
 			<select
-				class="h-9 rounded-md border border-input bg-background px-2 text-sm"
+				class="h-(--control) rounded-md border border-input bg-field px-2 text-sm"
 				bind:value={cap}
 			>
 				{#each CAPS as n (n)}<option value={n}>{n}</option>{/each}
@@ -221,7 +224,7 @@
 			<dt class="text-xs text-muted-foreground">query</dt>
 			<dd class="tabular-nums">
 				{queryMs ?? '…'} ms{#if cached}<span class="text-xs text-muted-foreground">
-						· cached</span
+						from the cache</span
 					>{/if}
 			</dd>
 		</div>
@@ -268,7 +271,7 @@
 			class="flex items-center gap-3 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm"
 		>
 			<span>
-				Showing {kit.format.number(rows.length)} of {kit.format.number(view.total ?? 0)} ·
+				Showing {kit.format.number(rows.length)} of {kit.format.number(view.total ?? 0)},
 				{ORDERS.find((o) => o.value === applied.order)?.label.toLowerCase()}
 				{applied.desc ? 'descending' : 'ascending'} first
 			</span>
@@ -280,7 +283,7 @@
 			-->
 			<Button
 				class="ml-auto"
-				variant="outline"
+				variant="secondary"
 				onclick={() => (cap = CAPS.find((n) => n > cap) ?? cap)}
 				disabled={!view.hasMore || cap >= CAPS[CAPS.length - 1]}>Show more</Button
 			>

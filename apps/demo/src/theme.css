@@ -1,78 +1,121 @@
 /*
- * The theme. Seeded once from the template's `mono` seed and never
- * touched again — copier will not overwrite this file. Edit freely, or paste a
- * whole theme from https://tweakcn.com over the two blocks below.
+ * Generated. Change a colour by running this again:
  *
- * The token *names* are the contract — app.css maps them into Tailwind via
- * `@theme inline`, and @veelume/ui styles against exactly this set. Values are
- * yours. The naming follows the shadcn convention deliberately (de facto
- * standard, and tweakcn themes paste in unmodified), but nothing here depends
- * on shadcn-svelte: the kit builds on bits-ui directly.
- */
-
-/*
- * The kit's stylesheet: it carries its own `@source` (so Tailwind scans the
- * kit's classes) and maps the tokens the shadcn convention lacks. One line,
- * no relative path — the kit knows where it lives.
- *
- * It is imported here rather than from app.css because app.css is
- * template-managed and `copier update` would take it away.
+ *   pnpm veelume-theme --accent "#2563eb" --accent-dark "#7ea6ff" --neutral 255,0.008 --extra glass=195 --extra wood=60 --extra fabric=300 > src/theme.css
  */
 @import '@veelume/ui/styles.css';
 
-/* mono — neutral greys, black/white accent (stibu). */
-:root {
-	--background: oklch(1 0 0);
-	--foreground: oklch(0.145 0 0);
-	--card: oklch(1 0 0);
-	--card-foreground: oklch(0.145 0 0);
-	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.145 0 0);
-	--primary: oklch(0.205 0 0);
-	--primary-foreground: oklch(0.985 0 0);
-	--secondary: oklch(0.97 0 0);
-	--secondary-foreground: oklch(0.205 0 0);
-	--muted: oklch(0.97 0 0);
-	--muted-foreground: oklch(0.556 0 0);
-	--accent: oklch(0.97 0 0);
-	--accent-foreground: oklch(0.205 0 0);
-	--destructive: oklch(0.577 0.245 27.325);
-	--destructive-foreground: oklch(0.985 0 0);
-	/* Not part of the shadcn set — the kit maps it and falls back to amber if
-	   an app never defines it. Defined here to exercise the override path. */
-	--warning: oklch(0.62 0.13 70);
-	--warning-foreground: oklch(0.985 0 0);
-	--success: oklch(0.58 0.15 150);
-	--success-foreground: oklch(0.985 0 0);
-	--border: oklch(0.922 0 0);
-	--input: oklch(0.922 0 0);
-	--ring: oklch(0.708 0 0);
-	--radius: 0.625rem;
+:root,
+.light {
+	color-scheme: light;
+	--radius: 8px;
+	--sunk: #e3e6ea;
+	--background: #eef0f4;
+	--foreground: #151618;
+	--layer: #f6f8fa;
+	--card: #ffffff;
+	--card-foreground: #151618;
+	--popover: #ffffff;
+	--popover-foreground: #151618;
+	--primary: #2563eb;
+	--primary-foreground: #ffffff;
+	--primary-text: #1f5ce4;
+	--secondary: rgb(21 22 24 / 0.06);
+	--secondary-hover: rgb(21 22 24 / 0.1);
+	--secondary-foreground: #151618;
+	--muted: #e5e8ec;
+	--muted-foreground: #595d62;
+	--faint: #7e8288;
+	--accent: #d7e7ff;
+	--accent-foreground: #151618;
+	--border: #d2d4d8;
+	--outline: #878b91;
+	--field: #ffffff;
+	--input: #878b91;
+	--ring: #2563eb;
+	--success: #00986c;
+	--success-foreground: #0c1f17;
+	--success-tint: #d2eee0;
+	--success-text: #00714d;
+	--warning: #f9ad26;
+	--warning-foreground: #26160e;
+	--warning-tint: #f4e3cd;
+	--warning-text: #954200;
+	--destructive: #c55147;
+	--destructive-foreground: #ffffff;
+	--destructive-tint: #fdded9;
+	--destructive-text: #a13029;
+	--info: #007bc5;
+	--info-foreground: #ffffff;
+	--info-tint: #d4e9fd;
+	--info-text: #0062a2;
+	--hue-glass: #009495;
+	--hue-glass-foreground: #071f1f;
+	--hue-glass-tint: #cceeed;
+	--hue-glass-text: #006d6e;
+	--hue-wood: #c2562a;
+	--hue-wood-foreground: #ffffff;
+	--hue-wood-tint: #f9e1d0;
+	--hue-wood-text: #a03317;
+	--hue-fabric: #8a62c5;
+	--hue-fabric-foreground: #ffffff;
+	--hue-fabric-tint: #e9e1fb;
+	--hue-fabric-text: #6c44a4;
 }
 
 .dark {
-	--background: oklch(0.145 0 0);
-	--foreground: oklch(0.985 0 0);
-	--card: oklch(0.205 0 0);
-	--card-foreground: oklch(0.985 0 0);
-	--popover: oklch(0.205 0 0);
-	--popover-foreground: oklch(0.985 0 0);
-	--primary: oklch(0.922 0 0);
-	--primary-foreground: oklch(0.205 0 0);
-	--secondary: oklch(0.269 0 0);
-	--secondary-foreground: oklch(0.985 0 0);
-	--muted: oklch(0.269 0 0);
-	--muted-foreground: oklch(0.708 0 0);
-	--accent: oklch(0.269 0 0);
-	--accent-foreground: oklch(0.985 0 0);
-	--destructive: oklch(0.704 0.191 22.216);
-	--destructive-foreground: oklch(0.985 0 0);
-	--warning: oklch(0.79 0.13 75);
-	--warning-foreground: oklch(0.205 0 0);
-	--success: oklch(0.78 0.15 150);
-	--success-foreground: oklch(0.205 0 0);
-	--border: oklch(1 0 0 / 10%);
-	--input: oklch(1 0 0 / 15%);
-	--ring: oklch(0.556 0 0);
-	--radius: 0.625rem;
+	color-scheme: dark;
+	--radius: 8px;
+	--sunk: #0a0c10;
+	--background: #101316;
+	--foreground: #eceff2;
+	--layer: #171a1e;
+	--card: #1f2226;
+	--card-foreground: #eceff2;
+	--popover: #272a2f;
+	--popover-foreground: #eceff2;
+	--primary: #7ea6ff;
+	--primary-foreground: #0d1528;
+	--primary-text: #a0c0ff;
+	--secondary: rgb(236 239 242 / 0.07);
+	--secondary-hover: rgb(236 239 242 / 0.11);
+	--secondary-foreground: #eceff2;
+	--muted: #2b2e33;
+	--muted-foreground: #bec3c9;
+	--faint: #777b80;
+	--accent: #29395e;
+	--accent-foreground: #eceff2;
+	--border: #303337;
+	--outline: #797e83;
+	--field: rgb(236 239 242 / 0.07);
+	--input: #303337;
+	--ring: #7ea6ff;
+	--success: #3fbe90;
+	--success-foreground: #0c1f17;
+	--success-tint: #0e3929;
+	--success-text: #5ed8a9;
+	--warning: #f5ae39;
+	--warning-foreground: #26160e;
+	--warning-tint: #462715;
+	--warning-text: #eeb154;
+	--destructive: #eb8376;
+	--destructive-foreground: #271513;
+	--destructive-tint: #482520;
+	--destructive-text: #ff9e91;
+	--info: #56acf0;
+	--info-foreground: #0e1c28;
+	--info-tint: #16334a;
+	--info-text: #7cc5ff;
+	--hue-glass: #00bcbd;
+	--hue-glass-foreground: #071f1f;
+	--hue-glass-tint: #003839;
+	--hue-glass-text: #2ad7d7;
+	--hue-wood: #e38d4f;
+	--hue-wood-foreground: #271511;
+	--hue-wood-tint: #48251d;
+	--hue-wood-text: #fba962;
+	--hue-fabric: #b191ea;
+	--hue-fabric-foreground: #1d1727;
+	--hue-fabric-tint: #352a48;
+	--hue-fabric-text: #caabff;
 }

@@ -5,7 +5,8 @@
 	 * design lives, and rows inside `Surface.List` get the same rendering
 	 * through `Row.badge` without mounting a component per row.
 	 */
-	import { resolveStatus, statusBadgeClass, statusToneClass, type StatusMap } from './types.js';
+	import { tintOf } from '../theme/tones.js';
+	import { resolveStatus, statusBadgeClass, type StatusMap } from './types.js';
 
 	let {
 		status,
@@ -21,5 +22,6 @@
 </script>
 
 {#if resolved}
-	<span class="{statusBadgeClass} {statusToneClass[resolved.tone]} {klass}">{resolved.label}</span>
+	{@const look = tintOf(resolved.tone)}
+	<span class="{statusBadgeClass} {look.class} {klass}" style={look.style}>{resolved.label}</span>
 {/if}

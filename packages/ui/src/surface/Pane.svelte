@@ -13,6 +13,7 @@
 	 * the pane quietly stops clipping.
 	 */
 	import type { Snippet } from 'svelte';
+	import { peekSurfaceContext } from './context.js';
 
 	let {
 		tabbed = false,
@@ -28,11 +29,16 @@
 		class?: string;
 		children: Snippet;
 	} = $props();
+
+	/** Alone on the page the record is the page, from edge to edge. */
+	const surface = peekSurfaceContext();
+	const alone = $derived(surface?.beside === false);
 </script>
 
 <div
-	class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border
-	       bg-card {tabbed ? 'rounded-tl-none' : ''} {klass}"
+	class="flex min-h-0 flex-1 flex-col overflow-hidden bg-card {alone
+		? ''
+		: `rounded-lg border border-border ${tabbed ? 'rounded-tl-none' : ''}`} {klass}"
 >
 	{@render children()}
 </div>

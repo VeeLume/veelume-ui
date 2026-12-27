@@ -11,6 +11,8 @@
  */
 
 const COMPACT = 600;
+/** Tailwind's `md`. `Surface.Split` goes by its own width and only begins with this. */
+const SPLIT = 768;
 const MEDIUM = 840;
 const LARGE = 1200;
 const XLARGE = 1600;
@@ -45,6 +47,11 @@ class Breakpoints {
 	}
 	get isDesktop() {
 		return this.width >= MEDIUM;
+	}
+
+	/** A list and its record fit side by side; below, they take turns. */
+	get isSplit() {
+		return this.width >= SPLIT;
 	}
 
 	/** Compact and medium get the bottom bar; anything wider gets the rail. */

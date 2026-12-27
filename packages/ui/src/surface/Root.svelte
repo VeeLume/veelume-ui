@@ -10,6 +10,7 @@
 	import type { Snippet } from 'svelte';
 	import { createSurface } from './pipeline.svelte.js';
 	import { setSurfaceContext } from './context.js';
+	import type { Expansion } from './expansion.svelte.js';
 	import type { Row, SurfaceBrowse, SurfaceDescriptor } from './types.js';
 
 	let {
@@ -18,6 +19,9 @@
 		selected = null,
 		collapsed = undefined,
 		oncollapse = undefined,
+		expansion = undefined,
+		columns = undefined,
+		oncolumns = undefined,
 		class: klass = '',
 		children
 	}: {
@@ -38,6 +42,13 @@
 		 */
 		collapsed?: boolean;
 		oncollapse?: (next: boolean) => void;
+		/** Which rows show the rows under them. Give one to keep it across pages
+		 *  (`createExpansion` at module scope); else it lives as long as the surface. */
+		expansion?: Expansion;
+		/** The columns somebody chose, by id. Undefined shows the page's own choice. */
+		columns?: readonly string[];
+		/** Makes the columns the reader's to choose. The app keeps what it is told. */
+		oncolumns?: (ids: string[]) => void;
 		class?: string;
 		children: Snippet;
 	} = $props();
@@ -49,11 +60,13 @@
 			() => descriptor,
 			() => browse,
 			() => selected,
-			() => (oncollapse ? { collapsed: !!collapsed, set: oncollapse } : undefined)
+			() => (oncollapse ? { collapsed: !!collapsed, set: oncollapse } : undefined),
+			() => expansion,
+			() => ({ ids: columns, set: oncolumns })
 		)
 	);
 </script>
 
-<div class="flex h-full min-h-0 flex-col gap-3 {klass}">
+<div class="flex h-full min-h-0 min-w-0 flex-col gap-3 {klass}">
 	{@render children()}
 </div>

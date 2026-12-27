@@ -4,47 +4,51 @@
 // The types are the kit's: redeclaring them locally worked by structural
 // accident and was drift waiting to happen (`activeNavPath` had already been
 // copied in whole).
-import type { NavGroup, NavItem } from '@veelume/ui';
-import {
-	House,
-	Library,
-	BookUp,
-	SlidersHorizontal,
-	Palette,
-	FlaskConical,
-	Gauge,
-	Settings
-} from 'lucide-svelte';
+import { notifications, type NavGroup, type NavItem } from '@veelume/ui';
 
-/** Destinations that exist regardless of configuration. */
-const coreItems: NavItem[] = [
-	{ label: 'Home', icon: House, path: '/home' },
+/** The library: the demo's own domain, over all three transports. */
+const library: NavItem[] = [
+	{ label: 'Home', icon: 'home', path: '/home' },
 	// The Catalog archetype — derive + overlay, the demo's real domain.
-	{ label: 'Catalog', icon: Library, path: '/catalog' },
+	{ label: 'Catalog', icon: 'library', path: '/catalog' },
 	// Archetype B — scoped by year, the counterpart to the unscoped catalog.
-	{ label: 'Loans', icon: BookUp, path: '/loans' },
+	{ label: 'Loans', icon: 'export', path: '/loans' },
 	// Archetype E — one record, no list. Root minus two children.
-	{ label: 'Preferences', icon: SlidersHorizontal, path: '/preferences' },
-	// Every component, every state — the kit's own showcase.
-	{ label: 'Gallery', icon: Palette, path: '/gallery' },
-	// A test rig, not domain. Delete once the real surfaces cover the same ground.
-	{ label: 'Probes', icon: FlaskConical, path: '/probes' },
-	// The extreme case: 1.5M entries, every predicate server-stage. An
-	// instrument, not a showcase.
-	{ label: 'Stress', icon: Gauge, path: '/stress' }
+	{ label: 'Preferences', icon: 'adjust', path: '/preferences' }
 ];
 
-/** Not in `groups` — settings lives in the rail footer and on the More page. */
+/** The kit to look at: in use, and part by part. */
+const showcase: NavItem[] = [
+	{ label: 'Workshop', icon: 'tools', path: '/workshop' },
+	{ label: 'Gallery', icon: 'appearance', path: '/gallery' }
+];
+
+const tests: NavItem[] = [
+	// A test rig, not domain. Delete once the real surfaces cover the same ground.
+	{ label: 'Probes', icon: 'test', path: '/probes' },
+	// The extreme case: 1.5M entries, every predicate server-stage. An
+	// instrument, not a showcase.
+	{ label: 'Stress', icon: 'measure', path: '/stress' }
+];
+
+/** Not in `groups` — settings lives in the rail footer, and behind More on a phone. */
 export const settingsItem: NavItem = {
 	label: 'Settings',
-	icon: Settings,
+	icon: 'settings',
 	path: '/settings'
+};
+
+/** The same for the bell in the rail's header. */
+export const notificationsItem: NavItem = {
+	label: 'Notifications',
+	icon: 'notifications',
+	path: '/notifications',
+	badge: () => notifications.unread || null
 };
 
 class Nav {
 	get groups(): NavGroup[] {
-		const groups: NavGroup[] = [{ items: coreItems }];
-		return groups;
+		return [{ items: showcase }, { label: 'Tests', items: [...library, ...tests] }];
 	}
 
 	get items(): NavItem[] {

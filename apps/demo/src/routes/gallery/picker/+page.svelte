@@ -1,10 +1,4 @@
 <script lang="ts">
-	/**
-	 * The picker pair against its four axes. The dialog specimen draws from
-	 * the LIVE editions collection — store-vs-list is invisible to the
-	 * picker, which is the axis working; the inline and multi specimens use
-	 * a local list, same component.
-	 */
 	import { Button, Picker, PickerDialog, notify } from '@veelume/ui';
 	import Case from '$lib/gallery/Case.svelte';
 	import { editions } from '$lib/library.svelte';
@@ -14,31 +8,30 @@
 	let multiOpen = $state(false);
 
 	const genres = [
-		{ id: 'sf', name: 'Science fiction', hint: 'The catalog’s home turf' },
-		{ id: 'fantasy', name: 'Fantasy', hint: 'Dragons, occasionally' },
-		{ id: 'litfic', name: 'Literary fiction', hint: 'No dragons' },
-		{ id: 'nonfic', name: 'Non-fiction', hint: 'True, allegedly' },
-		{ id: 'poetry', name: 'Poetry', hint: 'Short lines, long thoughts' }
+		{ id: 'sf', name: 'Science fiction', hint: 'Most of the catalog' },
+		{ id: 'fantasy', name: 'Fantasy', hint: 'With and without dragons' },
+		{ id: 'litfic', name: 'Literary fiction', hint: 'Novels and stories' },
+		{ id: 'nonfic', name: 'Non-fiction', hint: 'History, science and travel' },
+		{ id: 'poetry', name: 'Poetry', hint: 'Collected and single works' }
 	];
 
 	let inlinePicked = $state<string | null>(null);
 </script>
 
-<div class="grid max-w-3xl gap-6 p-4">
+<div class="grid max-w-3xl gap-6">
 	<div>
-		<h2 class="text-lg font-semibold">Picker &amp; PickerDialog</h2>
+		<h1 class="text-lg font-semibold">Picker</h1>
 		<p class="text-sm text-muted-foreground">
-			stibu derived this five times; the kit ships it once against the four named axes. Picker is
-			the embeddable search + list; PickerDialog only wraps it in the modal — reopening always
-			starts clean because closing unmounts.
+			One record or several out of a collection, where each needs more than a word to be told apart.
+			In a dialog, or as part of a page.
 		</p>
 	</div>
 
 	<Case
-		title="Single pick, dialog, store-sourced"
-		note="items is the live editions collection — the picker cannot tell a store from an array. Focus lands on the search (the trap's first stop); picking closes and delivers [item]."
+		title="One, in a dialog"
+		note="The app's own editions. The caret starts in the search, and picking closes the dialog."
 	>
-		<Button variant="outline" onclick={() => (dialogOpen = true)}>Pick an edition…</Button>
+		<Button variant="secondary" onclick={() => (dialogOpen = true)}>Pick an edition…</Button>
 		<PickerDialog
 			open={dialogOpen}
 			onclose={() => (dialogOpen = false)}
@@ -46,7 +39,7 @@
 			items={editions.all}
 			key={(e: Edition) => e.id}
 			label={(e: Edition) => e.work_title}
-			detail={(e: Edition) => `${e.author} · ${e.format}`}
+			detail={(e: Edition) => `${e.author}, ${e.format}`}
 			searchIn={(e: Edition) => [e.work_title, e.author]}
 			onpick={([e]) =>
 				notify({ level: 'success', title: 'Picked', body: e.work_title, source: 'gallery' })}
@@ -54,10 +47,10 @@
 	</Case>
 
 	<Case
-		title="Multi pick, dialog"
-		note="ParticipantPicker's shape: selection survives searching, the footer confirms the whole set at once. onpick delivers the array."
+		title="Several, in a dialog"
+		note="What is picked stays picked while you search for more. One button takes them all."
 	>
-		<Button variant="outline" onclick={() => (multiOpen = true)}>Pick genres…</Button>
+		<Button variant="secondary" onclick={() => (multiOpen = true)}>Pick genres…</Button>
 		<PickerDialog
 			open={multiOpen}
 			onclose={() => (multiOpen = false)}
@@ -77,11 +70,7 @@
 		/>
 	</Case>
 
-	<Case
-		title="Inline, embedded in the page"
-		note="The other half of the inline-vs-dialog axis: the same component in a host's own frame, no modal anywhere. Picking just reports below."
-		frame={false}
-	>
+	<Case title="As part of a page" note="The same list in a frame of the page's own." frame={false}>
 		<div class="h-64 max-w-sm overflow-hidden rounded-lg border border-border bg-card">
 			<Picker
 				items={genres}
@@ -93,7 +82,7 @@
 			/>
 		</div>
 		<p class="mt-2 text-xs text-muted-foreground">
-			Picked: {inlinePicked ?? '—'}
+			Picked: {inlinePicked ?? 'nothing yet'}
 		</p>
 	</Case>
 </div>

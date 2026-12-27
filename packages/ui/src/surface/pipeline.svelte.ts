@@ -18,11 +18,17 @@
  * alphabetical groups with no second comparator.
  */
 
+import { fold } from '../form/options.js';
+import { comparing, nextSort, readSort, shownColumns, writeSort } from '../table/types.js';
+import type { Column } from '../table/types.js';
+import { createExpansion, type Expansion } from './expansion.svelte.js';
+import { anyFits, drawn, narrowed, sorted, type Node, type Place } from './tree.js';
 import { makeGroupHeader } from './types.js';
 import type {
 	FacetDef,
 	GroupDef,
 	ListEntry,
+	ListForm,
 	Row,
 	SortDef,
 	SurfaceBrowse,
@@ -34,16 +40,26 @@ import type {
  *
  * Recursive over levels (outermost first). Bucket insertion order is first
  * appearance; `compare` reorders keys when the domain has its own order.
- * Header keys are path-qualified with NUL separators so a "Misc" subgroup
- * under two different parents cannot collide — NUL because no app-supplied
- * partition key contains it, the same reasoning as canonical facet encoding.
+ * Header keys are path-qualified with separators so a "Misc" subgroup under two
+ * different parents cannot collide. The separator is one no partition key contains,
+ * and not NUL, which no selector can name: a heading that folds is found by its key.
  *
  * Empty groups DO NOT EXIST by construction: sections are emitted from actual
  * rows, so a filter that empties a group removes its header, and filtering to
  * nothing yields no header skeleton — absence stays neutral.
  */
-function groupRows<R extends Row>(rows: R[], defs: GroupDef<R>[]): ListEntry<R>[] {
-	const build = (subset: R[], level: number, path: string): ListEntry<R>[] => {
+const SEP = '\u001f';
+const groupKey = (path: readonly string[]) => `${SEP}group${SEP}${path.join(SEP)}`;
+
+function groupRows<R extends Row>(
+	rows: readonly R[],
+	defs: GroupDef<R>[],
+	/** The rows as they are drawn, with those they opened. */
+	draw: (rows: R[]) => R[],
+	/** Whether a group that can be closed is open. Undefined: none can be, right now. */
+	isOpen: ((key: string) => boolean) | undefined
+): ListEntry<R>[] {
+	const build = (subset: readonly R[], level: number, above: string[]): ListEntry<R>[] => {
 		const def = defs[level];
 		const buckets = new Map<string, R[]>();
 		for (const r of subset) {
@@ -54,18 +70,26 @@ function groupRows<R extends Row>(rows: R[], defs: GroupDef<R>[]): ListEntry<R>[
 		}
 		const keys = [...buckets.keys()];
 		if (def.compare) keys.sort(def.compare);
+		const last = keys.filter((k) => def.folded?.(k));
+		const first = keys.filter((k) => !last.includes(k));
+		// With nothing beside it, a closed group would be a list without a row.
+		const folds = first.length ? isOpen : undefined;
 
 		const out: ListEntry<R>[] = [];
-		for (const k of keys) {
+		for (const k of [...first, ...last]) {
 			const groupRows = buckets.get(k)!;
-			const entryKey = `\0group\0${path}${k}`;
-			out.push(makeGroupHeader(entryKey, level, def.label?.(k, groupRows) ?? k, groupRows));
-			if (level + 1 < defs.length) out.push(...build(groupRows, level + 1, `${path}${k}\0`));
-			else out.push(...groupRows);
+			const path = [...above, k];
+			const entryKey = groupKey(path);
+			const open = last.includes(k) ? folds?.(entryKey) : undefined;
+			const label = def.label?.(k, groupRows) ?? k;
+			out.push(makeGroupHeader(entryKey, level, label, groupRows, open));
+			if (open === false) continue;
+			if (level + 1 < defs.length) out.push(...build(groupRows, level + 1, path));
+			else out.push(...draw(groupRows));
 		}
 		return out;
 	};
-	return build(rows, 0, '');
+	return build(rows, 0, []);
 }
 
 /**
@@ -96,15 +120,32 @@ export function createSurface<Src, R extends Row>(
 	 * collapse concept at all, and neither part draws anything.
 	 */
 	getCollapse: () => { collapsed: boolean; set: (next: boolean) => void } | undefined = () =>
-		undefined
+		undefined,
+	/** Which rows are open, for a surface whose rows hold more rows. */
+	getExpansion: () => Expansion | undefined = () => undefined,
+	/** The columns somebody chose. `set` missing: they cannot be chosen. */
+	getChosen: () => { ids?: readonly string[]; set?: (ids: string[]) => void } = () => ({})
 ) {
 	const descriptor = $derived(getDescriptor());
 	const browse = $derived(getBrowse());
 	const selected = $derived(getSelected());
 	const collapse = $derived(getCollapse());
+	const own = createExpansion();
+	/** The groups that began closed and were opened. */
+	const unfolded = createExpansion();
+	const expansion = $derived(getExpansion() ?? own);
+	const chosen = $derived(getChosen());
+	/** Set by `Split`: the list and the record take turns, or stand side by side. */
+	let beside = $state<boolean | undefined>(undefined);
+	/** Set by `List`, for its header: how it is drawn, and how wide it is. */
+	let form = $state<ListForm>('list');
+	let width = $state<number | undefined>(undefined);
 
 	const facets = $derived(descriptor.facets ?? []);
 	const sorts = $derived(descriptor.sorts ?? []);
+	const under = $derived(descriptor.under);
+	const allColumns = $derived(descriptor.columns ?? []);
+	const columns = $derived(shownColumns(allColumns, chosen.ids));
 
 	/** Step 1 — records to rows. 1:1 for a CRUD surface, N:1 for a catalog. */
 	const rows = $derived(descriptor.derive(descriptor.sources()));
@@ -115,13 +156,44 @@ export function createSurface<Src, R extends Row>(
 	 * list, and a tab's label must resolve while its row is filtered out.
 	 * (The prototype re-derived rows for this; one derivation is the point.)
 	 */
-	const byKeyMap = $derived(new Map(rows.map((r) => [r.key, r])));
+	const byKeyMap = $derived.by(() => {
+		const map = new Map<string, R>();
+		const add = (list: readonly R[]) => {
+			for (const r of list) {
+				map.set(r.key, r);
+				const below = under?.(r);
+				if (below) add(below);
+			}
+		};
+		add(rows);
+		return map;
+	});
 
-	const query = $derived(
-		String(browse.values.q ?? '')
-			.trim()
-			.toLowerCase()
+	/** Typed words in any order, without capitals and accents. */
+	const words = $derived(
+		fold(String(browse.values.q ?? ''))
+			.split(/\s+/)
+			.filter(Boolean)
 	);
+	/** A row's searched text, kept while the row lives. Every letter asks again. */
+	const texts = $derived.by(() => {
+		void descriptor;
+		return new WeakMap<R, string>();
+	});
+	function holdsQuery(row: R): boolean {
+		const searchIn = descriptor.searchIn;
+		if (!words.length || !searchIn) return true;
+		let text = texts.get(row);
+		if (text === undefined) {
+			text = fold(
+				searchIn(row)
+					.filter((v) => v != null)
+					.join(' ')
+			);
+			texts.set(row, text);
+		}
+		return words.every((word) => text.includes(word));
+	}
 
 	/** Step 2 — free-text search, kept separate from filters because the
 	 *  contextual counts below must be computed against a searched population.
@@ -130,13 +202,7 @@ export function createSurface<Src, R extends Row>(
 	 *  search function and gets no search field. That is the same neutral-absence
 	 *  rule the facets follow — capability is declared by the descriptor, so the
 	 *  header never has to be told what to hide. */
-	const searched = $derived.by(() => {
-		const searchIn = descriptor.searchIn;
-		if (!query || !searchIn) return rows;
-		return rows.filter((r) =>
-			searchIn(r).some((v) => v != null && String(v).toLowerCase().includes(query))
-		);
-	});
+	const searched = $derived(!words.length || under ? rows : rows.filter(holdsQuery));
 
 	function selectionOf(f: FacetDef<R>): string[] {
 		const raw = browse.values[f.id];
@@ -156,29 +222,70 @@ export function createSurface<Src, R extends Row>(
 		return f.options.some((o) => picked.includes(o.value) && (!o.test || o.test(row)));
 	}
 
-	/** Step 3 — filter. */
-	const filtered = $derived(searched.filter((r) => facets.every((f) => passes(f, r))));
+	/** Whether a row fits by itself, whatever is under it. */
+	const fits = (r: R, but?: FacetDef<R>, search = true) =>
+		(!search || holdsQuery(r)) && facets.every((f) => f === but || passes(f, r));
 
-	const sort = $derived<SortDef<R> | undefined>(
-		sorts.find((s) => s.value === browse.values.sort) ?? sorts[0]
-	);
+	/** Steps 3 and 4 for rows that hold more rows. Null for the others. */
+	const tree = $derived.by((): Node<R>[] | null => {
+		if (!under) return null;
+		const left = narrowed(rows, under, (r) => fits(r));
+		return compare ? sorted(left, compare) : left;
+	});
+
+	/** Step 3 — filter. */
+	const filtered = $derived(under ? [] : searched.filter((r) => facets.every((f) => passes(f, r))));
+
+	// ── order ──────────────────────────────────────────────────────────────
+	// One field in the address holds either: an order the descriptor names, or
+	// columns, "-price,name".
+	const sort = $derived<SortDef<R> | undefined>(sorts.find((s) => s.value === browse.values.sort));
+	const byColumn = $derived(readSort(String(browse.values.sort ?? '')));
+	const compare = $derived(sort?.compare ?? comparing(allColumns, byColumn) ?? sorts[0]?.compare);
 
 	/** Step 4 — sort. Copied first; `Array.sort` mutates, and mutating a
 	 *  `$derived` source is how you get an infinite loop. */
-	const visible = $derived(sort ? [...filtered].sort(sort.compare) : filtered);
+	const visible = $derived(
+		tree ? tree.map((n) => n.row) : compare ? [...filtered].sort(compare) : filtered
+	);
+
+	const NONE: ReadonlyMap<string, Place> = new Map();
 
 	/**
-	 * Step 5 — group. Ungrouped surfaces get `visible` BACK — the same array,
-	 * not a wrapped copy. `ListEntry<R>` is a union rather than a wrapper for
-	 * exactly this: /stress republishes 1.5M rows per fill page, and a
-	 * per-row allocation here would tax every flat list to pay for sections
+	 * Step 5 — group, and open what is open. Ungrouped flat surfaces get `visible`
+	 * BACK — the same array, not a wrapped copy. `ListEntry<R>` is a union rather
+	 * than a wrapper for exactly this: /stress republishes 1.5M rows per fill page,
+	 * and a per-row allocation here would tax every flat list to pay for sections
 	 * it doesn't have.
 	 */
-	const entries = $derived.by((): ListEntry<R>[] => {
+	const laid = $derived.by((): { entries: ListEntry<R>[]; places: ReadonlyMap<string, Place> } => {
 		const defs = descriptor.groupBy;
-		if (!defs?.length) return visible;
-		return groupRows(visible, defs);
+		// What was searched for must be in sight.
+		const isOpen = words.length ? undefined : unfolded.has;
+		if (!tree) {
+			return {
+				entries: defs?.length ? groupRows(visible, defs, (rs) => rs, isOpen) : visible,
+				places: NONE
+			};
+		}
+		if (!defs?.length) {
+			const { rows: entries, places } = drawn(tree, expansion.has);
+			return { entries, places };
+		}
+		const nodes = new Map(tree.map((n) => [n.row.key, n]));
+		const places = new Map<string, Place>();
+		const draw = (rs: R[]) => {
+			const part = drawn(
+				rs.map((r) => nodes.get(r.key)!),
+				expansion.has
+			);
+			for (const [key, place] of part.places) places.set(key, place);
+			return part.rows;
+		};
+		const entries = groupRows(visible, defs, draw, isOpen);
+		return { entries, places };
 	});
+	const entries = $derived(laid.entries);
 
 	/**
 	 * How many rows each option would leave — counted against search plus every
@@ -189,16 +296,32 @@ export function createSurface<Src, R extends Row>(
 	 * the number answer the question actually being asked — "what happens if I
 	 * click this".
 	 */
-	const counts = $derived.by(() => {
+	function countAll(search: boolean) {
+		const base = search ? searched : rows;
 		const out: Record<string, Record<string, number>> = {};
 		for (const f of facets) {
-			const base = searched.filter((r) => facets.every((g) => g.id === f.id || passes(g, r)));
+			if (under) {
+				out[f.id] = Object.fromEntries(
+					f.options.map((o) => [
+						o.value,
+						rows.filter((r) =>
+							anyFits(r, under, (x) => fits(x, f, search) && (!o.test || o.test(x)))
+						).length
+					])
+				);
+				continue;
+			}
+			const left = base.filter((r) => facets.every((g) => g.id === f.id || passes(g, r)));
 			out[f.id] = Object.fromEntries(
-				f.options.map((o) => [o.value, o.test ? base.filter(o.test).length : base.length])
+				f.options.map((o) => [o.value, o.test ? left.filter(o.test).length : left.length])
 			);
 		}
 		return out;
-	});
+	}
+	const counts = $derived(countAll(true));
+	/** For a filter found by typing its name: taking it empties the search, so the
+	 *  typed letters must not count. Worked out only while somebody asks. */
+	const unsearched = $derived(countAll(false));
 
 	return {
 		get rows() {
@@ -225,14 +348,132 @@ export function createSurface<Src, R extends Row>(
 		get counts() {
 			return counts;
 		},
+		get unsearchedCounts() {
+			return unsearched;
+		},
 		get facets() {
 			return facets;
 		},
 		get sorts() {
 			return sorts;
 		},
+		/** The named order in use. None while a column decides. */
 		get activeSort() {
-			return sort;
+			return sort ?? (comparing(allColumns, byColumn) ? undefined : sorts[0]);
+		},
+
+		/** What the rows can be sorted by from a panel: the named orders, and the
+		 *  columns where no heading is there to press. */
+		get sortChoices(): { value: string; label: string }[] {
+			const named = sorts.map(({ value, label }) => ({ value, label }));
+			if (form === 'table') return named;
+			return [
+				...named,
+				...columns
+					.filter((c) => c.sort !== false && !sorts.some((o) => o.value === c.id))
+					.map((c) => ({ value: c.id, label: c.label }))
+			];
+		},
+
+		// ── columns ──────────────────────────────────────────────────────────
+		/** All of them, shown or not. */
+		get allColumns(): readonly Column<R>[] {
+			return allColumns;
+		},
+		get columns(): readonly Column<R>[] {
+			return columns;
+		},
+		/** Undefined where the columns are not the reader's to choose. */
+		get choose() {
+			const set = chosen.set;
+			if (!set || allColumns.length < 2) return undefined;
+			return (ids: string[]) => {
+				set(ids);
+				// Sorted by what nobody sees, a list looks broken.
+				const keys = byColumn.filter((k) => ids.includes(k.id) || k.id === allColumns[0]?.id);
+				if (!sort && keys.length < byColumn.length) browse.set('sort', writeSort(keys) as never);
+			};
+		},
+		/** By which columns the rows are sorted, the first one first. */
+		get sortKeys() {
+			return byColumn.filter((k) => allColumns.some((c) => c.id === k.id));
+		},
+		sortBy(id: string, more = false) {
+			browse.set('sort', writeSort(nextSort(this.sortKeys, id, more)) as never);
+		},
+
+		// ── rows under rows ──────────────────────────────────────────────────
+		/** Whether any row can hold more, which keeps the room for the arrow. */
+		get nested() {
+			return !!under;
+		},
+		placeOf(key: string): Place | undefined {
+			return laid.places.get(key);
+		},
+		toggle(key: string) {
+			expansion.toggle(key);
+		},
+
+		// ── groups that fold ─────────────────────────────────────────────────
+		toggleGroup(key: string) {
+			unfolded.toggle(key);
+		},
+		/** Opens the groups a row is in, so that it can be shown. */
+		reveal(key: string) {
+			const row = byKeyMap.get(key);
+			if (!row) return;
+			const path: string[] = [];
+			for (const def of descriptor.groupBy ?? []) {
+				path.push(def.key(row));
+				if (def.folded?.(path[path.length - 1])) unfolded.open(groupKey(path));
+			}
+		},
+
+		/** The filters in use, one by one. A value nobody declared can be taken away too. */
+		get picked(): { facet: FacetDef<R>; value: string; label: string }[] {
+			return facets.flatMap((facet) =>
+				selectionOf(facet).map((value) => ({
+					facet,
+					value,
+					label: facet.options.find((o) => o.value === value)?.label ?? value
+				}))
+			);
+		},
+		/** Takes a value in, or out again. `andSearch` empties the search with it, in
+		 *  one step back. */
+		pick(facet: FacetDef<R>, value: string, andSearch = false) {
+			const now = selectionOf(facet);
+			const on = now.includes(value);
+			const next =
+				facet.mode === 'one'
+					? on
+						? ''
+						: value
+					: on
+						? now.filter((v) => v !== value)
+						: [...now, value];
+			const change = andSearch ? { [facet.id]: next, q: '' } : { [facet.id]: next };
+			if (browse.setMany) browse.setMany(change as never);
+			else for (const [k, v] of Object.entries(change)) browse.set(k, v as never);
+		},
+
+		get form() {
+			return form;
+		},
+		get width() {
+			return width;
+		},
+		setLayout(next: ListForm, wide: number | undefined) {
+			form = next;
+			width = wide;
+		},
+
+		/** Whether list and record stand side by side. Undefined without a `Split`. */
+		get beside() {
+			return beside;
+		},
+		setBeside(next: boolean | undefined) {
+			beside = next;
 		},
 		get query() {
 			return String(browse.values.q ?? '');
@@ -247,7 +488,7 @@ export function createSurface<Src, R extends Row>(
 		 * restates the list; narrowed, it answers the question just asked.
 		 */
 		get narrowing() {
-			return !!query || browse.activeCount > 0;
+			return words.length > 0 || browse.activeCount > 0;
 		},
 		get selected() {
 			return selected;

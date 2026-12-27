@@ -1,37 +1,28 @@
 <script lang="ts">
+	import { Strip, getKitContext } from '@veelume/ui';
 	import { updater } from '$lib/stores/updater.svelte';
-	import { X } from 'lucide-svelte';
+
+	const kit = getKitContext();
 </script>
 
 {#if updater.available}
-	<div
-		class="flex shrink-0 items-center gap-3 border-b bg-accent px-4 py-2 text-sm text-accent-foreground"
+	<Strip
+		tone={updater.error ? 'destructive' : 'info'}
+		action={{
+			label: 'Install and restart',
+			busy: updater.installing,
+			onclick: () => updater.installAndRelaunch()
+		}}
+		onclose={updater.installing ? undefined : () => updater.dismiss()}
 	>
-		<span class="min-w-0 flex-1 truncate">
-			Version {updater.available.version} is available.
-			{#if updater.installing}
-				Downloading… {Math.round(updater.progress * 100)}%
-			{/if}
-		</span>
-
 		{#if updater.error}
-			<span class="text-destructive">{updater.error}</span>
+			Version {updater.available.version} could not be installed.
+		{:else if updater.installing}
+			Version {updater.available.version} is being downloaded, {kit.format.number(
+				Math.round(updater.progress * 100)
+			)} % done.
+		{:else}
+			Version {updater.available.version} is available.
 		{/if}
-
-		<button
-			class="rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-foreground disabled:opacity-50"
-			disabled={updater.installing}
-			onclick={() => updater.installAndRelaunch()}
-		>
-			Install &amp; restart
-		</button>
-
-		<button
-			class="rounded-md p-1 hover:bg-background/40"
-			aria-label="Dismiss"
-			onclick={() => updater.dismiss()}
-		>
-			<X size={16} />
-		</button>
-	</div>
+	</Strip>
 {/if}

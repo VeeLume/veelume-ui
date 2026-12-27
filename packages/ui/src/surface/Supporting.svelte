@@ -12,7 +12,7 @@
 	 *            scoped to this box, closed until asked for
 	 *
 	 * ⚑ Docked-vs-sheet is decided by the CONTAINER's width, never the
-	 * viewport's — the `Expand.Cols` lesson again: the nav rail spends width,
+	 * viewport's: the nav rail spends width,
 	 * so a 1024px window can hold an 800px box. The cut-off is Material's
 	 * expanded threshold (840) applied to the box.
 	 *
@@ -23,7 +23,7 @@
 	 * never bury the main pane under a pane someone opened on a wide screen.
 	 *
 	 * ⚑ The toggle has ONE position, in every state and both modes: the
-	 * top-right corner, centred 24px in from the right edge and in the 56px bar
+	 * top-right corner, centred 24px in from the right edge and in the bar
 	 * row. Open, it ends the pane's header; collapsed, the pane shrinks to a
 	 * 48px rail with the toggle in the same spot and the pane's title running
 	 * down it — so the control never moves under the pointer, and a hidden pane
@@ -43,6 +43,7 @@
 	import Bar from '../actions/Bar.svelte';
 	import { getKitContext } from '../context/index.js';
 	import PanelIcon from './PanelIcon.svelte';
+	import type { Scroller } from '../scroll/index.js';
 
 	let {
 		title,
@@ -51,6 +52,8 @@
 		width = null,
 		onresize = undefined,
 		actions = undefined,
+		scroll = undefined,
+		paneScroll = undefined,
 		main,
 		pane,
 		class: klass = ''
@@ -77,6 +80,10 @@
 		/** Pane-header chrome, left of the toggle — a refresh, a status note. */
 		actions?: Snippet;
 		/** The main pane. Owns its own padding; this box only scrolls it. */
+		/** To move the main part from outside: `createScroller()`. */
+		scroll?: Scroller;
+		/** The same for the pane. */
+		paneScroll?: Scroller;
 		main: Snippet;
 		/** The supporting pane's body, under its header; padded and scrolling. */
 		pane: Snippet;
@@ -197,23 +204,23 @@
 	<Bar>
 		<h2 class="min-w-0 flex-1 truncate text-base font-semibold">{title}</h2>
 		{#if actions}{@render actions()}{/if}
-		<!-- `-mr-1.5` against the bar's `px-3` centres the toggle 24px in from
+		<!-- The margin centres the toggle 24px in from
 		     the edge: exactly where the 48px rail centres its own glyph. -->
 		<button
 			bind:this={paneToggle}
 			type="button"
-			class="-mr-1.5 inline-flex size-9 shrink-0 items-center justify-center rounded-md
-			       text-muted-foreground transition-colors hover:bg-accent hover:text-foreground
-			       focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+			class="vk-control inline-flex size-(--control) shrink-0 items-center justify-center rounded-md
+			       text-muted-foreground transition-colors hover:bg-muted hover:text-foreground
+			       focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 			aria-label={kit.labels.hidePane({ title })}
-			title={kit.labels.hidePane({ title })}
+			data-tip={kit.labels.hidePane({ title })}
 			aria-expanded={true}
 			onclick={() => set(false)}
 		>
 			<PanelIcon side="right" open={true} />
 		</button>
 	</Bar>
-	<div class="min-h-0 flex-1 overflow-auto p-4">
+	<div class="min-h-0 flex-1 overflow-auto p-4" {@attach paneScroll?.connect}>
 		{@render pane()}
 	</div>
 {/snippet}
@@ -227,7 +234,12 @@
 		: ''} {klass}"
 	bind:clientWidth={box}
 >
-	<div class="min-h-0 min-w-0 flex-1 overflow-auto" inert={!docked && sheetOpen}>
+	<div
+		data-region
+		class="min-h-0 min-w-0 flex-1 overflow-auto"
+		inert={!docked && sheetOpen}
+		{@attach scroll?.connect}
+	>
 		{@render main()}
 	</div>
 
@@ -235,6 +247,7 @@
 		<!-- Before the first measure there is no box to take 30% of, so the
 		     CSS default stands in for one frame rather than flashing at 360. -->
 		<aside
+			data-region
 			class="relative flex min-h-0 shrink-0 flex-col border-l border-border bg-background
 			       transition-opacity {box ? '' : 'w-[30%] max-w-160 min-w-90'}
 			       {collapsing ? 'opacity-40' : ''}"
@@ -265,7 +278,7 @@
 					role="separator"
 					aria-orientation="vertical"
 					aria-label={kit.labels.resizePane({ title })}
-					title={kit.labels.resizePane({ title })}
+					data-tip={kit.labels.resizePane({ title })}
 					aria-valuemin={box ? Math.round((MAIN_MIN / box) * 100) : undefined}
 					aria-valuemax={box ? Math.round(((box - PANE_MIN) / box) * 100) : undefined}
 					aria-valuenow={box ? Math.round(((box - paneWidth) / box) * 100) : undefined}
@@ -295,15 +308,17 @@
 			type="button"
 			class="flex w-12 shrink-0 flex-col items-center gap-3 border-l border-border bg-background
 			       text-muted-foreground transition-colors hover:bg-muted hover:text-foreground
-			       focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none
+			       focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none
 			       focus-visible:ring-inset"
 			aria-label={kit.labels.showPane({ title })}
-			title={kit.labels.showPane({ title })}
+			data-tip={kit.labels.showPane({ title })}
 			aria-expanded={false}
 			inert={!docked && sheetOpen}
 			onclick={() => set(true)}
 		>
-			<span class="flex h-14 shrink-0 items-center"><PanelIcon side="right" open={false} /></span>
+			<span class="flex h-(--bar) shrink-0 items-center"
+				><PanelIcon side="right" open={false} /></span
+			>
 			<span class="text-sm font-medium [writing-mode:vertical-rl]">{title}</span>
 		</button>
 	{/if}
@@ -322,7 +337,7 @@
 		     modal within this box — and the role is what licenses the Escape. -->
 		<div
 			class="absolute inset-y-0 right-0 z-20 flex w-[min(36rem,100%)] flex-col border-l
-			       border-border bg-background shadow-xl"
+			       border-border bg-popover shadow-lg"
 			role="dialog"
 			aria-modal="true"
 			tabindex="-1"

@@ -8,9 +8,9 @@
 	 * wizard has no registry concept, and the step list simply changes under
 	 * it.
 	 *
-	 * The host is the app's (`Dialog`), per the Picker/PickerDialog split.
+	 * The host is `WizardDialog`; the wizard itself knows nothing of it.
 	 */
-	import { Dialog, Wizard, Switch, Segmented, type WizardStep } from '@veelume/ui';
+	import { Segmented, Settings, Switch, WizardDialog, type WizardStep } from '@veelume/ui';
 	import { settings } from '$lib/stores/settings.svelte';
 
 	let { open = false, onclose }: { open?: boolean; onclose: () => void } = $props();
@@ -19,7 +19,6 @@
 	let features = $state<string[]>(['loans']);
 	let fineRate = $state('');
 	let density = $state('comfortable');
-	let index = $state(0);
 	let busy = $state(false);
 
 	const has = (id: string) => features.includes(id);
@@ -29,7 +28,12 @@
 
 	const steps = $derived<WizardStep[]>([
 		{ id: 'welcome', title: 'Welcome', step: welcome },
-		{ id: 'features', title: 'Choose your features', step: featureStep },
+		{
+			id: 'features',
+			title: 'Choose your features',
+			note: 'Turning one on or off adds or removes a later step.',
+			step: featureStep
+		},
 		// Spliced in by SELECTION, and the wizard needs no notion of why.
 		...(has('loans')
 			? [
@@ -37,6 +41,7 @@
 						id: 'loans',
 						title: 'Loan defaults',
 						tag: 'Loans',
+						note: 'Daily fine for an overdue loan.',
 						// The GATE, declared: read by the wizard, so no step ever
 						// writes state during a render.
 						canContinue: () => fineRate !== '',
@@ -45,7 +50,15 @@
 				]
 			: []),
 		...(has('catalog')
-			? [{ id: 'catalog', title: 'Catalog defaults', tag: 'Catalog', step: catalogStep }]
+			? [
+					{
+						id: 'catalog',
+						title: 'Catalog defaults',
+						tag: 'Catalog',
+						note: 'How close the rows of the catalog stand.',
+						step: catalogStep
+					}
+				]
 			: []),
 		{ id: 'done', title: 'All set', step: done }
 	]);
@@ -77,19 +90,19 @@
 {/snippet}
 
 {#snippet featureStep()}
-	<p class="mb-3 text-sm text-muted-foreground">
-		Toggling these adds and removes later steps immediately — watch the step count.
-	</p>
 	<div class="grid gap-3">
-		<Switch label="Loans" checked={has('loans')} onchange={(v) => toggle('loans', v)} />
-		<Switch label="Catalog" checked={has('catalog')} onchange={(v) => toggle('catalog', v)} />
+		<Settings.Row label="Loans">
+			<Switch label="Loans" checked={has('loans')} onchange={(v) => toggle('loans', v)} />
+		</Settings.Row>
+		<Settings.Row label="Catalog">
+			<Switch label="Catalog" checked={has('catalog')} onchange={(v) => toggle('catalog', v)} />
+		</Settings.Row>
 	</div>
 {/snippet}
 
 {#snippet loanStep()}
 	<!-- The gated step — Next stays disabled until a rate is chosen. The gate
 	     itself is on the step DATA above, not in here. -->
-	<p class="mb-3 text-sm text-muted-foreground">Daily fine for an overdue loan.</p>
 	<Segmented
 		options={[
 			{ value: '10', label: '0,10 €' },
@@ -105,7 +118,6 @@
 {/snippet}
 
 {#snippet catalogStep()}
-	<p class="mb-3 text-sm text-muted-foreground">Row density for the catalog list.</p>
 	<Segmented
 		options={[
 			{ value: 'comfortable', label: 'Comfortable' },
@@ -123,6 +135,4 @@
 	<p class="mt-2 text-xs text-muted-foreground">Re-run this any time from Settings → General.</p>
 {/snippet}
 
-<Dialog {open} {onclose} label="Setup" class="h-[32rem] max-w-lg">
-	<Wizard {steps} bind:index onfinish={finish} onskip={skip} {busy} />
-</Dialog>
+<WizardDialog {open} {onclose} label="Setup" {steps} onfinish={finish} onskip={skip} {busy} />

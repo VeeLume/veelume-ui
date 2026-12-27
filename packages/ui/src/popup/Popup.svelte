@@ -7,20 +7,21 @@
 	 * half-right:
 	 *
 	 *   - outside click closes (a transparent catcher, so the click that
-	 *     closes does NOT also activate what it landed on)
-	 *   - Escape closes
-	 *   - focus returns to the trigger when closing dropped it on <body> —
-	 *     and only then, so a close that moved focus deliberately keeps it
+	 *     closes does NOT also activate what it landed on). Not with `through`: what
+	 *     a field offers while one types is no mode, and pressing Save means Save
+	 *   - Escape closes this and nothing around it: not the dialog it stands in,
+	 *     not the panel that holds the trigger
+	 *   - focus returns to the trigger when it was in the panel and closing
+	 *     dropped it on <body>. Never when the trigger itself was left: a field
+	 *     that closes its list on leaving would be entered again, and Tab could
+	 *     not get past it
 	 *
-	 * Placement is INTENT, not classes: `side`/`align` name the preference
-	 * and floating-ui measures at open time — flip renders on the opposite
-	 * side when the preferred one would overflow, shift slides the panel
-	 * along its axis to stay inside the clipping ancestors. The class-string
-	 * era's failure mode (a right-aligned panel authored for a screen-right
-	 * trigger, clipped when the trigger sat elsewhere) is gone structurally.
-	 * A panel taller than the room on its side is capped to that room and
-	 * scrolls (a filter panel with a hundred facet options ran off the window
-	 * with no way to reach its end).
+	 * An element inside marked `data-popup-focus` takes the focus once the panel
+	 * is placed. Not on mount: until then the panel is invisible, and a browser
+	 * ignores focus on what cannot be seen.
+	 *
+	 * `side` and `align` name the wish, `place.ts` has the rule. A panel taller than
+	 * the room on its side is capped to that room and scrolls.
 	 *
 	 * The anchor is the consumer's wrapper — the panel's parent element, no
 	 * anchor prop needed. The panel is positioned `fixed` (floating-ui's
@@ -32,35 +33,33 @@
 	 * again, which is when portalling to <body> earns its teleport concerns.
 	 */
 	import type { Snippet } from 'svelte';
-	import {
-		autoUpdate,
-		computePosition,
-		flip,
-		offset as offsetBy,
-		shift,
-		size
-	} from '@floating-ui/dom';
+	import type { Scroller } from '../scroll/index.js';
+	import { place, type Align, type Side } from './place.js';
 
 	let {
 		open = false,
 		onclose,
 		side = 'bottom',
 		align = 'start',
-		offset = 8,
 		label = undefined,
+		scroll = undefined,
+		through = false,
 		class: klass = '',
 		children
 	}: {
 		open?: boolean;
 		onclose: () => void;
 		/** Preferred side of the trigger. Flips when it would not fit. */
-		side?: 'top' | 'bottom' | 'left' | 'right';
-		/** Alignment along that side. Shifts when it would poke out. */
-		align?: 'start' | 'center' | 'end';
-		/** Gap to the trigger, px. */
-		offset?: number;
+		side?: Side;
+		/** The edge it shares with the trigger. The other one when this has no room. */
+		align?: Align;
 		/** Accessible name for the panel. */
 		label?: string;
+		/** To move it from outside: `createScroller()`. */
+		scroll?: Scroller;
+		/** A press outside closes it and does what it was meant for. For what opens by
+		 *  itself while one types. */
+		through?: boolean;
 		/** Sizing and padding — width is the consumer's call. */
 		class?: string;
 		children: Snippet;
@@ -70,8 +69,6 @@
 	// Hidden (but measurable) until the first computed position lands, so the
 	// panel never paints a frame at 0,0 before floating-ui places it.
 	let positioned = $state(false);
-
-	const placement = $derived(align === 'center' ? side : (`${side}-${align}` as const));
 
 	$effect(() => {
 		if (!open || !panel) {
@@ -85,72 +82,86 @@
 		const anchor = el.parentElement;
 		if (!anchor) return;
 
-		const cleanup = autoUpdate(anchor, el, () => {
-			computePosition(anchor, el, {
-				placement,
-				strategy: 'fixed',
-				middleware: [
-					offsetBy(offset),
-					flip(),
-					shift({ padding: 8 }),
-					// After flip, so the cap is the room on the side it landed on.
-					size({
-						padding: 8,
-						apply: ({ availableHeight }) => {
-							el.style.maxHeight = `${Math.max(0, Math.floor(availableHeight))}px`;
-						}
-					})
-				]
-			}).then(({ x, y }) => {
-				el.style.left = `${x}px`;
-				el.style.top = `${y}px`;
-				positioned = true;
-			});
-		});
-		return cleanup;
+		return place(anchor, el, { side, align, onplaced: () => (positioned = true) });
 	});
 
 	let lastFocus: HTMLElement | null = null;
+	/** The focus has been in the panel, so closing can strand it. */
+	let entered = false;
 
 	$effect(() => {
 		if (open) {
 			lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+			entered = false;
 		} else if (lastFocus) {
 			// Restore only when closing stranded focus on <body> (Escape, or the
 			// catcher unmounting under the pointer). If focus landed somewhere
 			// real, the user put it there.
-			if (document.activeElement === document.body || document.activeElement === null) {
+			const stranded = document.activeElement === document.body || !document.activeElement;
+			if (entered && stranded) {
 				lastFocus.focus();
 			}
 			lastFocus = null;
 		}
 	});
 
-	function onkeydown(e: KeyboardEvent) {
-		if (e.key === 'Escape') {
-			e.preventDefault();
-			onclose();
-		}
+	$effect(() => {
+		if (!positioned) return;
+		panel?.querySelector<HTMLElement>('[data-popup-focus]')?.focus({ preventScroll: true });
+	});
+
+	// Inside the panel its content is asked first: a search field empties itself.
+	function inside(e: KeyboardEvent) {
+		if (e.key !== 'Escape') return;
+		e.preventDefault();
+		e.stopPropagation();
+		onclose();
+	}
+	// With the focus still on the trigger, before a dialog around it hears the
+	// key. Anywhere else, such as in a dialog opened from here, it is not ours.
+	function outside(e: KeyboardEvent) {
+		if (e.key !== 'Escape' || !panel) return;
+		const at = e.target as Node;
+		if (panel.contains(at)) return;
+		if (at !== document.body && !panel.parentElement?.contains(at)) return;
+		e.preventDefault();
+		e.stopImmediatePropagation();
+		onclose();
 	}
 </script>
 
-<svelte:window onkeydown={open ? onkeydown : undefined} />
+<svelte:window
+	onkeydowncapture={open ? outside : undefined}
+	onpointerdowncapture={open && through
+		? (e) => {
+				if (!panel?.parentElement?.contains(e.target as Node)) onclose();
+			}
+		: undefined}
+/>
 
 {#if open}
-	<button
-		type="button"
-		class="fixed inset-0 z-40 cursor-default"
-		tabindex="-1"
-		aria-hidden="true"
-		onclick={onclose}
-	></button>
+	{#if !through}
+		<button
+			type="button"
+			class="fixed inset-0 z-40 cursor-default"
+			tabindex="-1"
+			aria-hidden="true"
+			onclick={onclose}
+		></button>
+	{/if}
 
 	<div
 		bind:this={panel}
+		{@attach scroll?.connect}
 		role="dialog"
+		tabindex="-1"
 		aria-label={label}
+		onkeydown={inside}
+		onfocusin={() => (entered = true)}
 		class="fixed top-0 left-0 z-50 overflow-y-auto overscroll-contain rounded-lg border border-border
-		       bg-popover text-popover-foreground shadow-lg {positioned ? '' : 'invisible'} {klass}"
+		       bg-popover text-popover-foreground shadow-lg outline-none {positioned
+			? ''
+			: 'invisible'} {klass}"
 	>
 		{@render children()}
 	</div>

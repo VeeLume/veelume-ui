@@ -38,7 +38,9 @@ export {
 	markAllRead,
 	clearAll,
 	isSticky,
-	notifGlyph,
+	offerUndo,
+	undoOffers,
+	notifIcon,
 	notifLevelClass
 } from './notifications.svelte.js';
 export type { NotifAction, NotifInput, NotifLevel, Notification } from './notifications.svelte.js';

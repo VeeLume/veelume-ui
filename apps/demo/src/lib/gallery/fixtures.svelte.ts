@@ -45,6 +45,9 @@ export function staticBrowse(initial: Record<string, string | string[]> = {}): S
 		set(key: string, value: never) {
 			values[key] = value;
 		},
+		setMany(next: never) {
+			Object.assign(values, next);
+		},
 		toggle(key: string, option: string) {
 			const current = Array.isArray(values[key]) ? (values[key] as string[]) : [];
 			values[key] = current.includes(option)
@@ -55,7 +58,10 @@ export function staticBrowse(initial: Record<string, string | string[]> = {}): S
 			for (const k of Object.keys(values)) delete values[k];
 		},
 		get activeCount() {
-			return Object.values(values).filter((v) => (Array.isArray(v) ? v.length : v)).length;
+			// As a real one counts: the search and the order are no filters.
+			return Object.entries(values).filter(
+				([k, v]) => k !== 'q' && k !== 'sort' && (Array.isArray(v) ? v.length : v)
+			).length;
 		}
 	};
 }
@@ -103,6 +109,12 @@ const groupedBase = {
 export const groupedByAuthor = {
 	...groupedBase,
 	groupBy: [{ key: (r: GroupedRow) => r.author }]
+};
+
+/** What nobody looks for every day begins closed. */
+export const foldedByEra = {
+	...groupedBase,
+	groupBy: [{ key: (r: GroupedRow) => r.era, folded: (era: string) => era === '1960s' }]
 };
 
 /** Two levels, and the outer one supplies `compare`: rows are sorted by title,

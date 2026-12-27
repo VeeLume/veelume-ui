@@ -11,13 +11,17 @@
 	 * Omitting the list instead gives archetype E — "a record as the whole
 	 * surface" — which is why it is a missing child rather than a second shell.
 	 *
-	 * The column is `w-80 lg:w-96`, matching stibu. The narrower 18rem it started
+	 * What decides is the width of the split itself and never the window's: a
+	 * sidebar beside it, or a second pane, takes from the same window.
+	 *
+	 * The column is 20rem, and 24rem where there is room, matching stibu. The narrower 18rem it started
 	 * at was chosen before the list owned its own header, and a filter button plus
 	 * a search field plus a "New …" button do not fit in 18rem — the width is what
 	 * makes "fit as much as possible without being unclean" actually fit.
 	 */
 	import type { Snippet } from 'svelte';
 	import { getKitContext } from '../context/index.js';
+	import { breakpoints } from '../theme/breakpoints.svelte.js';
 	import { getSurfaceContext } from './context.js';
 	import PanelIcon from './PanelIcon.svelte';
 
@@ -37,35 +41,53 @@
 	const s = getSurfaceContext();
 	const kit = getKitContext();
 	const selected = $derived(!!s.selected);
+
+	/** The list, the gap, and a record that is still a record. */
+	const BESIDE = 720;
+	const ROOMY = 960;
+	let width = $state<number>();
+	// The window's width stands in until this one is known.
+	const beside = $derived(width ? width >= BESIDE : breakpoints.isSplit);
+	$effect(() => {
+		s.setBeside(beside);
+		return () => s.setBeside(undefined);
+	});
 	// From Root, like `selected`: the HIDE half lives in the list's header and
 	// the SHOW half here, and one fact must drive both.
 	const collapse = $derived(s.collapse);
 	const collapsed = $derived(!!collapse?.collapsed);
 
 	/**
-	 * ⚑ Collapse applies only where the split EXISTS. Below `md` the list and
+	 * ⚑ Collapse applies only where the split EXISTS. Below that the list and
 	 * the record already take turns being the whole page, so a collapsed list
-	 * there would either do nothing or hide the only thing on screen — which is
-	 * why the hidden state is `md:` scoped rather than absolute.
+	 * there would either do nothing or hide the only thing on screen.
 	 */
-	const listHidden = $derived(collapsed && !!detail);
+	const listHidden = $derived(beside ? collapsed && !!detail : selected && !!detail);
 </script>
 
 <!-- `p-3` is the surface gutter, not a caller decision: both demo surfaces
      asked for exactly it. Override via `class` for a surface that is already
      inset. -->
-<div class="relative flex min-h-0 flex-1 gap-3 p-3 {klass}">
+<div
+	class="relative flex min-h-0 min-w-0 flex-1 gap-3 {!beside && selected && detail
+		? ''
+		: 'p-3'} {klass}"
+	bind:clientWidth={width}
+>
 	{#if list}
 		<div
-			class="flex min-h-0 w-full flex-col md:w-80 md:shrink-0 lg:w-96 {selected
-				? 'hidden md:flex'
-				: ''} {listHidden ? 'md:hidden' : ''}"
+			data-region
+			class="min-h-0 flex-col {listHidden ? 'hidden' : 'flex'} {!beside || !detail
+				? 'w-full min-w-0'
+				: (width ?? 0) >= ROOMY
+					? 'w-96 shrink-0'
+					: 'w-80 shrink-0'}"
 		>
 			{@render list()}
 		</div>
 	{/if}
 
-	{#if collapse && list && detail && collapsed}
+	{#if collapse && list && detail && collapsed && beside}
 		<!--
 			⚑ The collapsed list is a 48px RAIL — `Surface.Supporting`'s model,
 			mirrored, so the kit's two collapsible panes are one control. The
@@ -88,22 +110,30 @@
 		-->
 		<button
 			type="button"
-			class="hidden w-12 shrink-0 flex-col items-center gap-3 overflow-hidden rounded-lg border
+			class="flex w-12 shrink-0 flex-col items-center gap-3 overflow-hidden rounded-lg border
 			       border-border bg-card text-muted-foreground transition-colors hover:bg-muted
-			       hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40
-			       focus-visible:outline-none md:flex"
+			       hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring
+			       focus-visible:outline-none"
 			aria-label={kit.labels.showList()}
-			title={kit.labels.showList()}
+			data-tip={kit.labels.showList()}
 			aria-expanded={false}
 			onclick={() => collapse.set(false)}
 		>
-			<span class="flex h-14 shrink-0 items-center"><PanelIcon side="left" open={false} /></span>
+			<span class="flex h-(--bar) shrink-0 items-center"
+				><PanelIcon side="left" open={false} /></span
+			>
 			<span class="text-sm font-medium [writing-mode:vertical-rl]">{kit.labels.showList()}</span>
 		</button>
 	{/if}
 
 	{#if detail}
-		<div class="min-h-0 min-w-0 flex-1 {selected || !list ? '' : 'hidden md:block'}">
+		<!-- A column, so a pane that fills it (`flex-1` or `h-full`) gets a height
+		     and scrolls inside. As a block it grew instead, and the whole page
+		     scrolled away with the list. -->
+		<div
+			data-region
+			class="min-h-0 min-w-0 flex-1 flex-col {selected || !list || beside ? 'flex' : 'hidden'}"
+		>
 			{@render detail()}
 		</div>
 	{/if}

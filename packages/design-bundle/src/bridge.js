@@ -10,7 +10,7 @@
 // Select selects and a Switch switches with no wiring. Pass `value` and
 // `onChange` to control it from the artboard's state instead.
 //
-// Not bridged yet: children other than text (Surface, Expand, dialog bodies
+// Not bridged yet: children other than text (Surface, dialog bodies
 // take snippets) and components importing SvelteKit's `$app/*` (Shell,
 // Settings, browse state) — those need a children bridge and an `$app` shim.
 
@@ -97,7 +97,7 @@ function choice(props, local, setLocal, fallback) {
 export const components = {
 	Button: wrap('Button', Button, (p) => ({
 		variant: p.variant ?? 'primary',
-		size: p.size ?? 'chrome',
+		size: p.size ?? 'text',
 		href: p.href,
 		disabled: !!p.disabled,
 		title: p.title,

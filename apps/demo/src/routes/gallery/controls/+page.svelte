@@ -1,22 +1,35 @@
 <script lang="ts">
-	/**
-	 * The small controls, alone and composed. The composed cases are the
-	 * point: a control is only "done" when it sits in a `Settings.Row` or a
-	 * Section without looking dropped in.
-	 */
-	import { Segmented, Select, Settings, Switch } from '@veelume/ui';
-	import type { SelectOption } from '@veelume/ui';
+	import {
+		Checkbox,
+		RadioGroup,
+		Segmented,
+		Select,
+		Settings,
+		Switch,
+		type SelectOption
+	} from '@veelume/ui';
 	import Case from '$lib/gallery/Case.svelte';
 
 	let a = $state(true);
 	let b = $state(false);
 	let mode = $state('auto');
 	let level = $state('medium');
-	let rsvp = $state('pending');
+	let view = $state('list');
+	let layout = $state('table');
+	let answer = $state('pending');
 	let shelf = $state('reading');
 	let genre = $state('');
 	let edition = $state('pb');
-	let pick = $state('all');
+	let goal = $state('all');
+	let order = $state('newest');
+	let ticked = $state<string[]>(['oil']);
+
+	const surfaces = [
+		{ value: 'oil', label: 'Oiled' },
+		{ value: 'wax', label: 'Waxed' },
+		{ value: 'raw', label: 'Raw' }
+	];
+	const all = $derived(ticked.length === surfaces.length);
 
 	const shelves: SelectOption[] = [
 		{ value: 'want', label: 'Want to read' },
@@ -25,7 +38,10 @@
 		{ value: 'read', label: 'Read' },
 		{ value: 'dropped', label: 'Dropped' }
 	];
-	// Past `searchFrom` (12) the list carries a search field; groups by data.
+	const views: SelectOption[] = [
+		{ value: 'list', label: 'List', icon: 'list' },
+		{ value: 'table', label: 'Table', icon: 'table' }
+	];
 	const genres: SelectOption[] = [
 		['Fantasy', 'Fiction'],
 		['Science fiction', 'Fiction'],
@@ -48,51 +64,111 @@
 		{ value: 'all', label: 'Every shelf' },
 		...(
 			[
-				['Fantasy', 0.82],
-				['Crime', 0.55],
-				['Science', 0.31],
-				['Poetry', 0.12]
+				['Fantasy', 0.82, 'on track'],
+				['Crime', 0.55, 'a little late'],
+				['Science', 0.31, 'far behind'],
+				['Poetry', 0.12, 'not begun']
 			] as const
-		).map(([label, v]) => ({
+		).map(([label, v, detail]) => ({
 			value: label.toLowerCase(),
 			label,
 			group: 'One shelf',
 			meter: v,
-			detail: `${Math.round(v * 100)}%`,
+			detail,
 			tone: (v >= 0.65 ? 'success' : v >= 0.4 ? 'warning' : 'destructive') as SelectOption['tone']
 		}))
 	];
 </script>
 
-<div class="grid max-w-3xl gap-6 p-4">
+<div class="grid max-w-3xl gap-6">
 	<div>
-		<h2 class="text-lg font-semibold">Switch · Segmented · Settings.Row</h2>
+		<h1 class="text-lg font-semibold">Switches and choices</h1>
 		<p class="text-sm text-muted-foreground">
-			Switch is Hearth's toggle, adopted across Starlume: stateless, reports the requested next
-			value, the caller stays the source of truth. Segmented is stibu's settings picker. Both are
-			designed to hang from a Settings.Row's right edge — that shared row idiom, not the controls
-			themselves, is what makes a page of them look composed.
+			What takes effect at once is a switch. What is saved later, or one of several, is a checkbox.
 		</p>
 	</div>
 
-	<Case
-		title="Switch states"
-		note="Off, on, disabled-off, disabled-on. Stateless — these two are live."
-	>
+	<Case title="Switch" note="Off and on, and both while they cannot be changed.">
 		<div class="flex items-center gap-4">
-			<Switch checked={a} label="live a" onchange={(v) => (a = v)} />
-			<Switch checked={b} label="live b" onchange={(v) => (b = v)} />
-			<Switch checked={false} disabled label="disabled off" />
-			<Switch checked={true} disabled label="disabled on" />
+			<Switch checked={a} label="First" onchange={(v) => (a = v)} />
+			<Switch checked={b} label="Second" onchange={(v) => (b = v)} />
+			<Switch checked={false} disabled label="Off, fixed" />
+			<Switch checked={true} disabled label="On, fixed" />
 		</div>
 	</Case>
 
 	<Case
-		title="Segmented states"
-		note="Two and three options, live; disabled. Options are SelectOption — switching a field between segmented and select is a data edit, not a reshape."
+		title="Checkbox"
+		note="The words are part of what can be pressed. The box over a group shows when only some of it is ticked."
+	>
+		<div class="grid gap-6 sm:grid-cols-2">
+			<div class="grid content-start gap-2">
+				<Checkbox
+					label="Every surface"
+					checked={all}
+					partly={ticked.length > 0}
+					onchange={() => (ticked = all ? [] : surfaces.map((s) => s.value))}
+				/>
+				<div class="grid gap-2 pl-6">
+					{#each surfaces as s (s.value)}
+						<Checkbox
+							label={s.label}
+							checked={ticked.includes(s.value)}
+							onchange={(next) =>
+								(ticked = next ? [...ticked, s.value] : ticked.filter((v) => v !== s.value))}
+						/>
+					{/each}
+				</div>
+			</div>
+			<div class="grid content-start gap-2">
+				<Checkbox
+					label="Send a copy to the customer"
+					hint="By e-mail, as soon as the order is saved."
+					checked={b}
+					onchange={(v) => (b = v)}
+				/>
+				<Checkbox
+					label="A label that is so long that it does not fit on one line of a narrow card and goes on below"
+					checked
+				/>
+				<Checkbox label="Off, fixed" disabled />
+				<Checkbox label="On, fixed" checked disabled />
+			</div>
+		</div>
+	</Case>
+
+	<Case
+		title="Radio buttons"
+		note="One of several inside a panel or a form, where all of them should be read. What each one holds can stand at its end."
+	>
+		<div class="grid gap-6 sm:grid-cols-2">
+			<RadioGroup
+				label="Sort by"
+				options={[
+					{ value: 'newest', label: 'Newest first' },
+					{ value: 'due', label: 'Due soon', detail: '4' },
+					{ value: 'name', label: 'Name' }
+				]}
+				value={order}
+				onchange={(v) => (order = v)}
+			/>
+			<RadioGroup
+				label="Fixed"
+				options={shelves.slice(0, 2)}
+				value="want"
+				disabled
+				onchange={() => {}}
+			/>
+		</div>
+	</Case>
+
+	<Case
+		title="Segments"
+		note="A handful of values that all stay in sight. Not for moving between pages, and not for filters. With icons, or icons alone where they are known."
 	>
 		<div class="flex flex-wrap items-center gap-4">
 			<Segmented
+				label="Mode"
 				options={[
 					{ value: 'auto', label: 'Auto' },
 					{ value: 'manual', label: 'Manual' }
@@ -101,6 +177,7 @@
 				onchange={(v) => (mode = v)}
 			/>
 			<Segmented
+				label="Level"
 				options={[
 					{ value: 'low', label: 'Low' },
 					{ value: 'medium', label: 'Medium' },
@@ -109,21 +186,37 @@
 				value={level}
 				onchange={(v) => (level = v)}
 			/>
+			<Segmented label="View" options={views} value={view} onchange={(v) => (view = v)} />
 			<Segmented
-				options={[
-					{ value: 'on', label: 'On' },
-					{ value: 'off', label: 'Off' }
-				]}
-				value="on"
-				disabled
-				onchange={() => {}}
+				label="Layout"
+				iconsOnly
+				options={views}
+				value={layout}
+				onchange={(v) => (layout = v)}
 			/>
+			<Segmented label="Fixed" options={views} value="list" disabled onchange={() => {}} />
 		</div>
 	</Case>
 
 	<Case
-		title="Select states"
-		note="Past a handful of options: a field's trigger and a list the kit draws on Popup (never the OS dropdown). The whole trigger opens it; ↓ ↑ Enter, Escape, Tab. Under 12 options typing jumps to a prefix; from 12 the list carries a search field. Grouped by the option's `group`. Disabled, and a placeholder while the value matches nothing."
+		title="Segments that mean something"
+		note="The chosen one takes the colour of its status, the same as the badge in a list."
+	>
+		<Segmented
+			label="Answer"
+			options={[
+				{ value: 'pending', label: 'Pending', tone: 'warning' },
+				{ value: 'accepted', label: 'Accepted', tone: 'success' },
+				{ value: 'declined', label: 'Declined', tone: 'destructive' }
+			]}
+			value={answer}
+			onchange={(v) => (answer = v)}
+		/>
+	</Case>
+
+	<Case
+		title="Select"
+		note="More options than fit side by side. From 12 options on the list can be searched, below that typing jumps to a word. Something short can stand at an option's end, and a bar where a score ranks them."
 	>
 		<div class="flex flex-wrap items-center gap-4">
 			<Select options={shelves} value={shelf} label="Shelf" onchange={(v) => (shelf = v)} />
@@ -134,21 +227,12 @@
 				placeholder="Any genre"
 				onchange={(v) => (genre = v)}
 			/>
+			<Select options={progress} value={goal} label="Goal" onchange={(v) => (goal = v)} />
 			<Select options={shelves} value="read" label="Shelf" disabled onchange={() => {}} />
 		</div>
 	</Case>
 
-	<Case
-		title="Select with figures"
-		note="An option's meter (0–1, coloured by its tone) and detail end its row, in columns — for choices a score ranks, so how each fares is read before picking it. Options without figures keep the slots empty; the trigger shows the label alone."
-	>
-		<Select options={progress} value={pick} label="Goal" onchange={(v) => (pick = v)} />
-	</Case>
-
-	<Case
-		title="Select inside a card that clips"
-		note="Popup positions fixed, so a list opened from a card with overflow hidden (a rounded art ground) is not cut at the card's edge — the case Starlume's mining cards hit."
-	>
+	<Case title="Select inside a card that clips" note="The open list is not cut at the card's edge.">
 		<div class="h-24 w-72 overflow-hidden rounded-lg border border-border p-3">
 			<Select
 				options={[
@@ -166,78 +250,31 @@
 	</Case>
 
 	<Case
-		title="Segmented with a tone per option"
-		note="Options that MEAN something: the selected state takes the option's tone (the badge's tint, so a status here and a status in a list read the same) instead of the filled primary. stibu's participant status — pending / accepted / declined."
+		title="Rows of settings"
+		note="Text from one edge, controls at the other. A control that does not fit beside its label moves below it, as in the narrow box."
 	>
-		<Segmented
-			options={[
-				{ value: 'pending', label: 'Pending', tone: 'warning' },
-				{ value: 'accepted', label: 'Accepted', tone: 'success' },
-				{ value: 'declined', label: 'Declined', tone: 'destructive' }
-			]}
-			value={rsvp}
-			onchange={(v) => (rsvp = v)}
-		/>
-	</Case>
-
-	<Case
-		title="Composed: Settings.Rows in a Section"
-		note="The row idiom — text from one left edge, controls hanging from one right edge. Compare with a bare control dropped under a heading."
-	>
-		<div class="w-full max-w-xl">
-			<Settings.Section
-				title="Notifications"
-				description="How the demo would nag you, if it nagged."
-			>
-				<Settings.Row label="Overdue reminders" hint="Remind me when a loan falls overdue.">
-					<Switch checked={a} label="Overdue reminders" onchange={(v) => (a = v)} />
-				</Settings.Row>
-				<Settings.Row label="Weekly digest" hint="One summary mail, Mondays.">
-					<Switch checked={b} label="Weekly digest" onchange={(v) => (b = v)} />
-				</Settings.Row>
-				<Settings.Row label="Delivery">
-					<Segmented
-						options={[
-							{ value: 'auto', label: 'Auto' },
-							{ value: 'manual', label: 'Manual' }
-						]}
-						value={mode}
-						onchange={(v) => (mode = v)}
-					/>
-				</Settings.Row>
-			</Settings.Section>
-		</div>
-	</Case>
-
-	<Case
-		title="A Row adapts by content, not breakpoint"
-		note="The same Row at two container widths: inline while the control actually fits beside the label, wrapped below it (left-aligned — stibu's Darstellung arrangement) the moment it does not. No prop, no breakpoint — flex-wrap against the label's minimum width, so a narrow Switch stays inline where a wide Segmented drops."
-	>
-		<div class="grid w-full gap-4">
-			<div class="w-full max-w-xl rounded-md border border-dashed border-border p-3">
-				<Settings.Row label="Density" hint="Wide container: the control rides inline.">
-					<Segmented
-						options={[
-							{ value: 'comfortable', label: 'Comfortable' },
-							{ value: 'compact', label: 'Compact' }
-						]}
-						value="comfortable"
-						onchange={() => {}}
-					/>
-				</Settings.Row>
-			</div>
-			<div class="w-80 rounded-md border border-dashed border-border p-3">
-				<Settings.Row label="Density" hint="Narrow container: it wrapped on its own.">
-					<Segmented
-						options={[
-							{ value: 'comfortable', label: 'Comfortable' },
-							{ value: 'compact', label: 'Compact' }
-						]}
-						value="comfortable"
-						onchange={() => {}}
-					/>
-				</Settings.Row>
-			</div>
+		<div class="grid gap-4 sm:grid-cols-[1fr_16rem]">
+			{#each ['', 'rounded-md border border-dashed border-border p-3'] as box (box)}
+				<div class={box}>
+					<Settings.Section title="Notifications">
+						<Settings.Row label="Overdue reminders" hint="When a loan falls overdue.">
+							<Switch checked={a} label="Overdue reminders" onchange={(v) => (a = v)} />
+						</Settings.Row>
+						<Settings.Row label="Delivery">
+							<Segmented
+								label="Delivery"
+								options={[
+									{ value: 'low', label: 'Rarely' },
+									{ value: 'medium', label: 'Daily' },
+									{ value: 'high', label: 'At once' }
+								]}
+								value={level}
+								onchange={(v) => (level = v)}
+							/>
+						</Settings.Row>
+					</Settings.Section>
+				</div>
+			{/each}
 		</div>
 	</Case>
 </div>

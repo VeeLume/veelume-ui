@@ -1,129 +1,164 @@
 <script lang="ts">
 	/**
-	 * The gallery shell.
+	 * The gallery's frame: every page the kit has, and a switch for each axis a
+	 * component has to survive.
 	 *
-	 * Two controls here rather than in each case, because they are the axes every
-	 * component has to survive:
-	 *
-	 *   theme + density  — kit-level, applied to <html> by the appearance store
-	 *   formatting locale — overridden for this subtree by calling setKitContext
-	 *                       again, which shadows the root layout's context
-	 *
-	 * That last one is worth seeing: context is scoped, so a page can re-declare
-	 * it without touching the app's own. It is also the fastest way to catch a
-	 * component that formatted a number with the wrong locale.
+	 * Phone and tablet widths open the page in a frame of that size, because a
+	 * narrow box is not a phone: breakpoints and media queries look at the window.
+	 * Inside the frame the page is alone (`?frame`), and a phone also gets the
+	 * touch sizes.
 	 */
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
-	import { setKitContext } from '@veelume/ui';
+	import { Segmented, Select, setKitContext } from '@veelume/ui';
+	import { framed } from '$lib/gallery/framed';
+	import { groups } from '$lib/gallery/pages';
+	import { seeds, view, type Width } from '$lib/gallery/view.svelte';
 	import { appearance } from '$lib/stores/appearance.svelte';
-	import { getLocale, m } from '$lib/i18n';
 
 	let { children }: { children: Snippet } = $props();
 
-	let formattingLocale = $state('de-DE');
-
+	// Context is scoped: this shadows the app's own for the gallery alone.
 	setKitContext({
-		messageLocale: () => getLocale(),
-		formattingLocale: () => formattingLocale,
-		labels: {
-			search: () => m.kit_search(),
-			empty: () => m.kit_empty(),
-			loading: () => m.kit_loading(),
-			loadMore: () => m.kit_load_more(),
-			updatedAt: ({ when }) => m.kit_updated_at({ when }),
-			refresh: () => m.kit_refresh()
-		}
+		messageLocale: () => view.language.value,
+		formattingLocale: () => view.region.value
 	});
 
-	const entries = [
-		{ path: '/gallery', label: 'Overview' },
-		{ path: '/gallery/list', label: 'Surface.List' },
-		{ path: '/gallery/list-header', label: 'Surface.ListHeader' },
-		{ path: '/gallery/toolbar', label: 'Surface.Toolbar' },
-		{ path: '/gallery/split', label: 'Surface.Split' },
-		{ path: '/gallery/supporting', label: 'Surface.Supporting' },
-		{ path: '/gallery/tabstrip', label: 'Surface.TabStrip' },
-		{ path: '/gallery/expand', label: 'Expand' },
-		{ path: '/gallery/compare', label: 'Compare' },
-		{ path: '/gallery/form', label: 'RecordForm' },
-		{ path: '/gallery/number', label: 'NumberInput' },
-		{ path: '/gallery/shell-footer', label: 'Shell footers' },
-		{ path: '/gallery/badge', label: 'StatusBadge' },
-		{ path: '/gallery/controls', label: 'Switch & Segmented' },
-		{ path: '/gallery/notify', label: 'Notify' },
-		{ path: '/gallery/dialog', label: 'Dialog & Confirm' },
-		{ path: '/gallery/wizard', label: 'Wizard' },
-		{ path: '/gallery/progress', label: 'Progress & busy' },
-		{ path: '/gallery/picker', label: 'Picker' },
-		{ path: '/gallery/date', label: 'Date & Time' }
-	];
+	$effect(() => {
+		if (framed !== 'phone') return;
+		document.documentElement.dataset.density = 'touch';
+	});
 
-	const LOCALES = ['de-DE', 'en-US', 'en-GB', 'fr-FR', 'ja-JP'];
+	const frame = $derived(
+		{ full: null, tablet: { w: 820, h: 1100 }, phone: { w: 390, h: 760 } }[view.width.value]
+	);
+	/** Anything the framed page reads once, at its start, opens it anew. */
+	const frameKey = $derived(
+		[
+			page.url.pathname,
+			view.width.value,
+			view.language.value,
+			view.region.value,
+			view.accent.value,
+			appearance.theme,
+			appearance.density
+		].join()
+	);
+
+	const isOpen = (path: string) =>
+		page.url.pathname === `/gallery/${path}` || page.url.pathname.startsWith(`/gallery/${path}/`);
+	const bleed = $derived(groups.some((g) => g.pages.some((p) => p.bleed && isOpen(p.path))));
+
+	const same = (values: string[]) => values.map((v) => ({ value: v, label: v }));
 </script>
 
-<div class="flex h-full min-h-0">
-	<aside class="flex w-52 shrink-0 flex-col gap-1 border-r border-border p-3">
-		<p class="px-2 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-			Gallery
-		</p>
-		{#each entries as e (e.path)}
+<svelte:head>
+	{#if view.css}<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+		{@html `<style>${view.css}</style>`}{/if}
+</svelte:head>
+
+{#if framed}
+	<div class={bleed ? 'h-full' : 'p-(--pad)'}>{@render children()}</div>
+{:else}
+	<div class="flex h-full min-h-0">
+		<nav
+			class="flex w-52 shrink-0 flex-col gap-4 overflow-auto border-r border-border p-3"
+			aria-label="Gallery"
+		>
 			<a
-				href={e.path}
-				class="rounded-md px-2 py-1.5 text-sm {page.url.pathname === e.path
-					? 'bg-accent text-accent-foreground'
-					: 'hover:bg-muted'}">{e.label}</a
+				href="/gallery"
+				class="rounded-sm px-2 py-1.5 text-sm font-semibold hover:bg-muted"
+				aria-current={page.url.pathname === '/gallery' ? 'page' : undefined}>Gallery</a
 			>
-		{/each}
-	</aside>
+			{#each groups as g (g.label)}
+				<div class="flex flex-col gap-0.5">
+					<h2 class="px-2 pb-1 text-xs font-medium text-muted-foreground">{g.label}</h2>
+					{#each g.pages as p (p.path)}
+						{@const current = isOpen(p.path)}
+						<a
+							href="/gallery/{p.path}"
+							class="flex items-center gap-2 rounded-sm px-2 py-1 text-sm {current
+								? 'bg-accent font-medium'
+								: 'text-muted-foreground hover:bg-muted hover:text-foreground'}"
+							aria-current={current ? 'page' : undefined}
+						>
+							<span class="flex-1">{p.label}</span>
+							{#if p.lab}<span class="rounded-sm bg-secondary px-1.5 text-xs">Lab</span>{/if}
+						</a>
+					{/each}
+				</div>
+			{/each}
+		</nav>
 
-	<div class="flex min-h-0 flex-1 flex-col">
-		<div class="flex flex-wrap items-center gap-4 border-b border-border p-3 text-xs">
-			<label class="flex items-center gap-2">
-				Theme
-				<select
-					class="h-8 rounded-md border border-input bg-background px-2"
+		<div class="flex min-h-0 min-w-0 flex-1 flex-col">
+			<div
+				class="flex shrink-0 flex-wrap items-center gap-(--gap) border-b border-border px-(--pad) py-2"
+			>
+				<Segmented
+					options={[
+						{ value: 'light', label: 'Light' },
+						{ value: 'dark', label: 'Dark' },
+						{ value: 'system', label: 'System' }
+					]}
 					value={appearance.theme}
-					onchange={(e) =>
-						appearance.setTheme(e.currentTarget.value as 'light' | 'dark' | 'system')}
-				>
-					<option value="system">system</option>
-					<option value="light">light</option>
-					<option value="dark">dark</option>
-				</select>
-			</label>
-
-			<label class="flex items-center gap-2">
-				Density
-				<select
-					class="h-8 rounded-md border border-input bg-background px-2"
+					onchange={(v) => appearance.setTheme(v as 'light' | 'dark' | 'system')}
+				/>
+				<Segmented
+					options={[
+						{ value: 'comfortable', label: 'Comfortable' },
+						{ value: 'compact', label: 'Compact' }
+					]}
 					value={appearance.density}
-					onchange={(e) =>
-						appearance.setDensity(e.currentTarget.value as 'comfortable' | 'compact')}
-				>
-					<option value="comfortable">comfortable</option>
-					<option value="compact">compact</option>
-				</select>
-			</label>
+					onchange={(v) => appearance.setDensity(v as 'comfortable' | 'compact')}
+				/>
+				<Segmented
+					options={[
+						{ value: 'full', label: 'Full' },
+						{ value: 'tablet', label: 'Tablet' },
+						{ value: 'phone', label: 'Phone' }
+					]}
+					value={view.width.value}
+					onchange={(v) => (view.width.value = v as Width)}
+				/>
+				<Segmented
+					options={[
+						{ value: 'en', label: 'English' },
+						{ value: 'de', label: 'Deutsch' }
+					]}
+					value={view.language.value}
+					onchange={(v) => (view.language.value = v as 'en' | 'de')}
+				/>
+				<Select
+					label="Region"
+					options={same(['de-DE', 'en-GB', 'en-US', 'fr-FR', 'ja-JP'])}
+					value={view.region.value}
+					onchange={(v) => (view.region.value = v as typeof view.region.value)}
+				/>
+				<Select
+					label="Accent"
+					options={same(Object.keys(seeds))}
+					value={view.accent.value}
+					onchange={(v) => (view.accent.value = v)}
+				/>
+			</div>
 
-			<label class="flex items-center gap-2">
-				Formatting locale
-				<select
-					class="h-8 rounded-md border border-input bg-background px-2"
-					value={formattingLocale}
-					onchange={(e) => (formattingLocale = e.currentTarget.value)}
-				>
-					{#each LOCALES as l (l)}<option value={l}>{l}</option>{/each}
-				</select>
-			</label>
-
-			<span class="text-muted-foreground">
-				message locale is the app's ({getLocale()}) — the two are independent
-			</span>
-		</div>
-
-		<div class="min-h-0 flex-1 overflow-auto p-4">
-			{@render children()}
+			{#if frame}
+				<div class="grid min-h-0 flex-1 justify-center overflow-auto bg-sunk p-(--pad)">
+					{#key frameKey}
+						<iframe
+							title="{page.url.pathname} at {frame.w} pixels"
+							src="{page.url.pathname}?frame={view.width.value}"
+							width={frame.w}
+							height={frame.h}
+							class="rounded-lg border border-border bg-background"
+						></iframe>
+					{/key}
+				</div>
+			{:else}
+				<div class="min-h-0 flex-1 overflow-auto p-(--pad)">
+					{@render children()}
+				</div>
+			{/if}
 		</div>
 	</div>
-</div>
+{/if}

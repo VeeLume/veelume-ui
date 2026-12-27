@@ -5,11 +5,16 @@
 	 * an app concern; an app with something smarter to say passes `label`
 	 * and `detail`).
 	 *
+	 * It comes late: a wait too short to notice shows nothing. Where the parts
+	 * that will be here are known, a `Skeleton` of them is better.
+	 *
 	 * For a LIST that is loading, `Surface.List`'s own status states are the
 	 * answer — this is for the boot screen and pane-sized placeholders that
 	 * have no list to speak for them.
 	 */
+	import Icon from '../icon/Icon.svelte';
 	import { getKitContext } from '../context/index.js';
+	import { createWaiting } from '../state/waiting.svelte.js';
 
 	let {
 		label = undefined,
@@ -24,13 +29,16 @@
 	} = $props();
 
 	const kit = getKitContext();
+	const waiting = createWaiting(() => true);
 </script>
 
-<div role="status" class="flex flex-col items-center gap-3 p-14 text-center {klass}">
-	<span
-		class="size-8 animate-spin rounded-full border-4 border-muted border-t-primary"
-		aria-hidden="true"
-	></span>
+<div
+	role="status"
+	class="flex flex-col items-center gap-3 p-14 text-center {waiting.shown
+		? ''
+		: 'invisible'} {klass}"
+>
+	<Icon icon="loading" size={32} class="animate-spin text-primary" />
 	<p class="text-sm">{label ?? kit.labels.loading()}</p>
 	{#if detail}
 		<p class="text-xs text-muted-foreground">{detail}</p>

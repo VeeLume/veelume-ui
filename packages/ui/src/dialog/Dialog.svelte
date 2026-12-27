@@ -1,3 +1,17 @@
+<script lang="ts" module>
+	/** What a dialog is there for. */
+	export type DialogAction = {
+		/** A verb: "Rename". */
+		label: string;
+		/** The caller closes: it may fail, and a dialog that is gone cannot say so. */
+		onclick: () => void;
+		disabled?: boolean;
+		/** It is being done, and until then the dialog stays. */
+		busy?: boolean;
+		destructive?: boolean;
+	};
+</script>
+
 <script lang="ts">
 	/**
 	 * The modal base — the other overlay species beside `Popup`. A Popup is
@@ -10,29 +24,60 @@
 	 *
 	 * The kit owns the geometry: stibu's settled panel — centred, max-w-md,
 	 * max-h-[80vh], column flex so a scrolling body works out of the box.
+	 * Centred by margins, not by a transform: a transform would make a `Popup`
+	 * inside relative to the dialog, whose edge then cuts its panel off.
+	 *
+	 * With an `action` the dialog owns its buttons too: Cancel and the verb, one row in
+	 * every app, and Enter in a field presses the verb. Without one the content brings
+	 * its own (a picker, a wizard), with its own padding.
 	 */
 	import type { Snippet } from 'svelte';
 	import { Dialog as BitsDialog } from 'bits-ui';
+	import Button from '../actions/Button.svelte';
+	import Spinner from '../actions/Spinner.svelte';
+	import { getKitContext } from '../context/index.js';
+	import Icon from '../icon/Icon.svelte';
+	import type { Scroller } from '../scroll/index.js';
+	import { createTyped } from './typed.js';
 
 	let {
 		open = false,
 		onclose,
 		title = undefined,
 		label = undefined,
+		action = undefined,
+		cancelLabel = undefined,
+		problem = undefined,
+		scroll = undefined,
 		class: klass = '',
 		children
 	}: {
 		open?: boolean;
-		/** Called on Escape, overlay click, or a close the content requests. */
+		/** Called on Escape and on a press beside it, which does nothing once
+		 *  something was typed. */
 		onclose: () => void;
 		/** Header line, wired as the accessible name. Omit to render your own. */
 		title?: string;
 		/** Accessible name when there is no `title`. */
 		label?: string;
-		/** Sizing overrides — width, height. */
+		action?: DialogAction;
+		/** Beside `action`, where leaving is a choice of its own: "Keep mine". */
+		cancelLabel?: string;
+		/** Why the `action` did not work. */
+		problem?: string;
+		/** To move the content of a dialog with an `action`: `createScroller()`. */
+		scroll?: Scroller;
+		/** Another width or height: `max-w-lg`. */
 		class?: string;
-		children: Snippet;
+		children?: Snippet;
 	} = $props();
+
+	const kit = getKitContext();
+	const typed = createTyped();
+	let content = $state<HTMLElement | null>(null);
+	const close = () => {
+		if (!action?.busy) onclose();
+	};
 </script>
 
 <!--
@@ -47,22 +92,71 @@
 	dependency's judgement call. Costs nothing here, since the kit ships no
 	dialog exit animation.
 -->
-<BitsDialog.Root {open} onOpenChange={(v) => !v && onclose()}>
+<!-- Bound, not passed: passed, it would close by itself though `onclose` said no. -->
+<BitsDialog.Root bind:open={() => open, (v) => !v && close()}>
 	{#if open}
 		<BitsDialog.Portal>
 			<BitsDialog.Overlay class="fixed inset-0 z-50 bg-black/50" />
 			<BitsDialog.Content
-				class="fixed top-1/2 left-1/2 z-50 flex max-h-[80vh] w-[calc(100vw-2rem)] max-w-md
-			       -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-lg border
-			       border-border bg-card text-card-foreground shadow-lg {klass}"
+				class="vk-dialog fixed z-50 flex w-[calc(100vw-2rem)]
+			       flex-col overflow-hidden rounded-lg border
+			       border-border bg-popover text-popover-foreground shadow-lg {klass}"
 				aria-label={title ? undefined : label}
+				onInteractOutside={typed.outside}
+				onOpenAutoFocus={(e) => {
+					// Not a way out, where one stands before the content.
+					const first = content?.querySelector<HTMLElement>('[data-first]');
+					if (!first) return;
+					e.preventDefault();
+					first.focus();
+				}}
+				bind:ref={content}
+				{@attach typed.watch}
 			>
 				{#if title}
-					<div class="shrink-0 border-b border-border p-3">
-						<BitsDialog.Title class="text-sm font-semibold">{title}</BitsDialog.Title>
-					</div>
+					<BitsDialog.Title
+						class="shrink-0 px-(--pad) pt-(--pad) text-base font-semibold text-balance wrap-break-word"
+						>{title}</BitsDialog.Title
+					>
 				{/if}
-				{@render children()}
+				{#if action}
+					<form
+						class="flex min-h-0 flex-col"
+						novalidate
+						onsubmit={(e) => {
+							e.preventDefault();
+							if (!action.disabled && !action.busy) action.onclick();
+						}}
+					>
+						{#if children}
+							<div
+								class="min-h-0 overflow-y-auto px-(--pad) pt-3 pb-1 text-sm [&>*+*]:mt-(--pad)"
+								{@attach scroll?.connect}
+							>
+								{@render children()}
+							</div>
+						{/if}
+						{#if problem}
+							<p class="flex shrink-0 gap-2 px-(--pad) pt-2 text-sm text-destructive" role="alert">
+								<Icon icon="failed" weight="fill" class="mt-0.5" />{problem}
+							</p>
+						{/if}
+						<div class="flex shrink-0 flex-wrap justify-end gap-2 p-(--pad)">
+							<Button variant="secondary" onclick={close} disabled={action.busy}>
+								{cancelLabel ?? kit.labels.cancel()}
+							</Button>
+							<Button
+								type="submit"
+								variant={action.destructive ? 'destructive' : 'primary'}
+								disabled={action.disabled || action.busy}
+							>
+								{#if action.busy}<Spinner />{/if}{action.label}
+							</Button>
+						</div>
+					</form>
+				{:else}
+					{@render children?.()}
+				{/if}
 			</BitsDialog.Content>
 		</BitsDialog.Portal>
 	{/if}

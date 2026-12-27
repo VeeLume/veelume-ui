@@ -1,0 +1,11 @@
+export { default as Figure } from './Figure.svelte';
+export { default as Figures } from './Figures.svelte';
+export { default as FigureSwitch } from './FigureSwitch.svelte';
+export { default as ShareBar } from './ShareBar.svelte';
+export { default as ShareBars } from './ShareBars.svelte';
+export { default as StackedBar } from './StackedBar.svelte';
+export { default as RangeBar } from './RangeBar.svelte';
+export { default as RangeAxis } from './RangeAxis.svelte';
+export { default as RangeBars } from './RangeBars.svelte';
+export { default as StepProgress } from './StepProgress.svelte';
+export type { BarPart, ProgressStep, RangeRow, Scale, ShareRow } from './types.js';

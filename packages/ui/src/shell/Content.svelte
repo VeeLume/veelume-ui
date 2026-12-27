@@ -12,16 +12,20 @@
 	 * there is no strategy flag to keep consistent with what is rendered.
 	 */
 	import type { Snippet } from 'svelte';
+	import type { Scroller } from '../scroll/index.js';
 
 	let {
 		banner = undefined,
 		bottom = undefined,
+		scroll = undefined,
 		children
 	}: {
 		/** Above the scroll container, below the status bar — an update prompt, an offline notice. */
 		banner?: Snippet;
 		/** Below the scroll container — a `Shell.BottomBar`, or the app's own. */
 		bottom?: Snippet;
+		/** To move it from outside: `createScroller()`. */
+		scroll?: Scroller;
 		children: Snippet;
 	} = $props();
 </script>
@@ -33,7 +37,7 @@
 
 	{#if banner}{@render banner()}{/if}
 
-	<main class="min-h-0 flex-1 overflow-auto">
+	<main class="min-h-0 flex-1 overflow-auto" {@attach scroll?.connect}>
 		{@render children()}
 	</main>
 

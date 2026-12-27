@@ -29,10 +29,10 @@
      need it — the blowout re-forms at whichever level is left out. -->
 <section class="grid min-w-0 gap-2">
 	<div>
-		<h3 class="text-sm font-medium">{title}</h3>
+		<h2 class="text-sm font-semibold">{title}</h2>
 		{#if note}<p class="text-xs text-muted-foreground">{note}</p>{/if}
 	</div>
-	<div class="min-w-0 {frame ? 'rounded-lg border border-border bg-card p-3' : ''}">
+	<div class="min-w-0 {frame ? 'rounded-lg border border-border bg-card p-(--pad)' : ''}">
 		{@render children()}
 	</div>
 </section>

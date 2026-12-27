@@ -23,6 +23,7 @@ import Root from './Root.svelte';
 import Toolbar from './Toolbar.svelte';
 import ListHeader from './ListHeader.svelte';
 import FilterButton from './FilterButton.svelte';
+import FilterField from './FilterField.svelte';
 import List from './List.svelte';
 import Split from './Split.svelte';
 import TabStrip from './TabStrip.svelte';
@@ -39,6 +40,7 @@ export const Surface = {
 	Toolbar,
 	ListHeader,
 	FilterButton,
+	FilterField,
 	List,
 	Split,
 	TabStrip,
@@ -53,6 +55,8 @@ export { createSurface } from './pipeline.svelte.js';
 // The read half only — Root owns `set`, exactly like the shell/settings twins.
 // This is the seam an app-authored Surface part reads from.
 export { getSurfaceContext } from './context.js';
+export { createExpansion } from './expansion.svelte.js';
+export type { Expansion, ExpansionMode } from './expansion.svelte.js';
 export { createWorkset } from './workset.svelte.js';
 export type { Workset, WorksetTab } from './workset.svelte.js';
 export type { Surface as SurfaceState } from './pipeline.svelte.js';
@@ -63,6 +67,7 @@ export type {
 	GroupDef,
 	GroupHeader,
 	ListEntry,
+	ListForm,
 	Row,
 	SortDef,
 	SurfaceBrowse,

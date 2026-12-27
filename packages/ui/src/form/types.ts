@@ -8,14 +8,33 @@
  * produces this list from the server; the list itself is the contract.
  */
 
-export type FieldKind =
-	'text' | 'textarea' | 'number' | 'select' | 'boolean' | 'date' | 'time' | 'display' | 'reference';
+import type { Icon, StatusTone } from '../theme/types.js';
 
-import type { StatusTone } from '../theme/types.js';
+export type FieldKind =
+	| 'text'
+	| 'textarea'
+	| 'number'
+	| 'select'
+	/** A handful of values that all stay in sight. */
+	| 'segmented'
+	/** A value found by typing, in a held list or on a server. */
+	| 'combobox'
+	| 'boolean'
+	| 'date'
+	| 'time'
+	| 'display'
+	| 'reference';
 
 export type SelectOption = {
 	value: string;
 	label: string;
+	/** `Segmented`: before the label, or alone where the control is `iconsOnly`. */
+	icon?: Icon;
+	/**
+	 * `Combobox`: the number or short name people know it by, in a column before
+	 * the label. Typing its beginning puts the option on top.
+	 */
+	code?: string;
 	/**
 	 * `Segmented`: the selected option renders in this tone instead of the
 	 * filled primary — for options that MEAN something (a participant's
@@ -25,14 +44,14 @@ export type SelectOption = {
 	 */
 	tone?: StatusTone;
 	/**
-	 * `Select` only: the header this option sits under. Groups keep the
+	 * `Select` and `Combobox`: the header this option sits under. Groups keep the
 	 * order of their first option; ungrouped options come first. A
 	 * `Segmented` ignores it.
 	 */
 	group?: string;
 	/**
-	 * `Select` only: a short figure at the option's end (a count, a score),
-	 * mono and right-aligned so a column of them reads down. The trigger
+	 * `Select` and `Combobox`: something short at the option's end (a count, a
+	 * score, a town), right-aligned so a column of them reads down. The trigger
 	 * shows the label alone.
 	 */
 	detail?: string;
@@ -68,6 +87,14 @@ export type ReferenceSpec<I> = {
 	placeholder?: string;
 };
 
+/** Where a combobox finds what the app does not hold. */
+export type LookupSpec<T> = {
+	search: (query: string) => Promise<readonly SelectOption[]>;
+	/** The stored value in words, before anything was searched. */
+	shown: (record: T) => string | null | undefined;
+	placeholder?: string;
+};
+
 export type FieldSpec<T> = {
 	/** Key on the record. Also the form control's id. */
 	name: keyof T & string;
@@ -77,12 +104,33 @@ export type FieldSpec<T> = {
 	 *  the same rule connect-neo's registry uses. */
 	section?: string;
 	hint?: string;
-	readonly?: boolean;
+	/** Or per record: the first row of a list whose lower end is fixed. */
+	readonly?: boolean | ((record: T) => boolean);
+	/** Says "Optional" beside the label. The others are never marked. */
+	optional?: boolean;
+	/** Two halves that follow each other stand side by side where there is room.
+	 *  For short pairs: a postcode and a town, a start and an end. */
+	half?: boolean;
+	/** What the value is counted in, at the field's end: `kg`, `days`. */
+	unit?: string;
+	/**
+	 * `text` and `number`: what applies while the field is empty, taken from
+	 * somewhere else. Shown faint in the empty field.
+	 */
+	inherited?: (record: T) => string | number | null | undefined;
+	/**
+	 * `text` and `number`: what the app works out itself while nothing is stored
+	 * (null). It fills the field with a "Calculated" badge beside it. Typing
+	 * replaces it, and "Use calculated" stores null again.
+	 */
+	calculated?: (record: T) => string | number | null | undefined;
 	/** `text` only — the `<input type>`, which is what picks the phone's
 	 *  keyboard (`email`, `tel`, `url`). Defaults to `text`. */
 	inputType?: 'text' | 'email' | 'url' | 'tel' | 'password';
-	/** `select` only. */
-	options?: SelectOption[];
+	/** `select`, `segmented` and `combobox`. */
+	options?: readonly SelectOption[];
+	/** `combobox` over a server instead of `options`. */
+	lookup?: LookupSpec<T>;
 	/** `number` only — passed to `Intl.NumberFormat`, so currency works. */
 	format?: Intl.NumberFormatOptions;
 	/** `number` only — the stored value is `displayed * scale`. Lets a cents
@@ -98,6 +146,22 @@ export type FieldSpec<T> = {
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	reference?: ReferenceSpec<any>;
 };
+
+/** What a row of `EditableRows` shows where its columns have no room. */
+export type RowLine = { title?: string; subtitle?: string; trailing?: string };
+
+/** A row still to be added in `EditableRows`. */
+export type NewRow<T> = {
+	/** On the button: "Add a class". */
+	label: string;
+	/** What a new row starts with. Its own key is not needed yet. */
+	empty: () => T;
+	/** Stores it. Return the stored row, so it can be pointed out in its place. */
+	save: (row: T) => Promise<T | void>;
+};
+
+export const isReadonly = <T>(field: FieldSpec<T>, record: T): boolean =>
+	typeof field.readonly === 'function' ? field.readonly(record) : !!field.readonly;
 
 export type FormSection<T> = { name: string; fields: FieldSpec<T>[] };
 

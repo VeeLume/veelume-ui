@@ -1,26 +1,23 @@
 <script lang="ts">
 	/**
-	 * Archetype E — one record as the whole surface.
-	 *
-	 * REWRITTEN after the first attempt. That version used `<Surface.Root>` with
-	 * the toolbar and list omitted, which worked but was near-worthless reuse:
-	 * it had to supply a `derive` producing a row nothing rendered, a `searchIn`
-	 * returning `[]`, and a browse state never read — then ignored all of it.
-	 *
-	 * Re-reading connect-neo's §5, the wording is "the same EDITOR", not the same
-	 * surface. So archetype E is the record form with nothing around it, and the
-	 * shared piece is `RecordForm` — which a collection surface renders inside a
-	 * detail pane instead. No second shell either way, just a different amount of
-	 * scaffolding around the same editor.
+	 * Archetype E: one record as the whole surface. The record form with nothing
+	 * around it but the bar its Save stands in. The backend stores the record as
+	 * one whole, so its changes are saved together.
 	 */
 	import { invoke } from '@tauri-apps/api/core';
 	import {
+		Actions,
+		LeaveGuard,
+		PageBody,
+		Page,
+		PageHeader,
 		RecordForm,
 		Surface,
 		storedValue,
 		createCollection,
 		createRecordForm,
 		getKitContext,
+		recordFormActions,
 		type FieldSpec
 	} from '@veelume/ui';
 	import type { Preferences } from '$lib/fixtures/prefs';
@@ -38,15 +35,25 @@
 
 	const form = createRecordForm<Preferences>({
 		record: () => prefs.byKey('me'),
-		save: (patch) => prefs.save('me', patch)
+		save: (patch) => prefs.save('me', patch),
+		keep: 'preferences',
+		checks: {
+			display_name: (v) => (v.trim() ? null : 'Enter a name'),
+			default_loan_days: (v) => (v > 0 ? null : 'Enter at least 1 day'),
+			fine_per_day_cents: (v) => (v != null && v >= 0 ? null : 'Enter 0 or more')
+		}
 	});
+	const saving = recordFormActions(form, kit);
 
 	const fields: FieldSpec<Preferences>[] = [
 		{ name: 'display_name', label: 'Display name', kind: 'text', section: 'Identity' },
+		{ name: 'notes', label: 'Notes', kind: 'textarea', section: 'Identity', optional: true },
 		{
 			name: 'default_loan_days',
-			label: 'Default loan period (days)',
+			label: 'Loan period',
 			kind: 'number',
+			unit: 'days',
+			half: true,
 			section: 'Lending',
 			format: { maximumFractionDigits: 0 }
 		},
@@ -54,12 +61,12 @@
 			name: 'fine_per_day_cents',
 			label: 'Fine per day',
 			kind: 'number',
+			half: true,
 			section: 'Lending',
 			// Stored in cents, edited in euros — the record shape keeps its units
 			// and the user never sees them.
 			scale: 100,
-			format: { style: 'currency', currency: 'EUR' },
-			hint: `Type it the ${kit.formattingLocale} way — the comma is accepted.`
+			format: { style: 'currency', currency: 'EUR' }
 		},
 		{
 			name: 'preferred_format',
@@ -67,9 +74,9 @@
 			kind: 'select',
 			section: 'Lending',
 			options: [
-				{ value: 'hardcover', label: 'hardcover' },
-				{ value: 'paperback', label: 'paperback' },
-				{ value: 'ebook', label: 'ebook' }
+				{ value: 'hardcover', label: 'Hardcover' },
+				{ value: 'paperback', label: 'Paperback' },
+				{ value: 'ebook', label: 'E-book' }
 			]
 		},
 		{
@@ -78,8 +85,7 @@
 			kind: 'boolean',
 			section: 'Lending',
 			hint: 'Remind me when a loan falls overdue.'
-		},
-		{ name: 'notes', label: 'Notes', kind: 'textarea', section: 'Notes' }
+		}
 	];
 
 	// Whether the preview is docked open on a wide window — a per-device view
@@ -117,10 +123,10 @@
 	});
 </script>
 
-<!-- Starlume's Text Patching shape in the reading tracker's terms: a solo
-     record on the left, a supporting pane on the right showing what the edit
-     MEANS. It reads `form.value` — the record with the unsaved draft laid over
-     it — so the preview moves while you type, before anything is saved. -->
+<LeaveGuard {form} />
+
+<!-- The pane beside the record shows what the edit MEANS. It reads `form.value`,
+     the record with the unsaved draft laid over it, so it moves while you type. -->
 <Surface.Supporting
 	title="Loan preview"
 	open={previewOpen.value}
@@ -129,25 +135,20 @@
 	onresize={(next) => (previewWidth.value = next)}
 >
 	{#snippet main()}
-		<div class="flex h-full flex-col gap-3 p-4">
-			<header class="flex items-baseline gap-3">
-				<h1 class="text-lg font-semibold">Preferences</h1>
-				<span class="text-xs text-muted-foreground">
-					archetype E · the form, no surface · status {prefs.status} · {kit.formattingLocale}
-				</span>
-			</header>
-
-			<div
-				class="mx-auto w-full max-w-2xl flex-1 overflow-auto rounded-lg border border-border
-			            bg-card p-5"
-			>
-				{#if !form.record}
-					<p class="text-sm text-muted-foreground">{kit.labels.loading()}</p>
+		<Page>
+			<PageHeader title="Preferences">
+				{#snippet actions()}
+					<Actions primary={saving.primary} secondary={saving.secondary} />
+				{/snippet}
+			</PageHeader>
+			<PageBody>
+				{#if form.record}
+					<RecordForm {form} {fields} placement="host" />
 				{:else}
-					<RecordForm {form} {fields} />
+					<p class="text-sm text-muted-foreground">{kit.labels.loading()}</p>
 				{/if}
-			</div>
-		</div>
+			</PageBody>
+		</Page>
 	{/snippet}
 
 	{#snippet pane()}

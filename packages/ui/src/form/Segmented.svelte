@@ -8,51 +8,73 @@
 	 * wider Segmented. Options reuse `SelectOption` on purpose: switching a
 	 * field between the two is a data edit, not a reshape.
 	 *
-	 * Buttons follow the density target minus the container inset, so the
-	 * control sits flush in settings rows and toolbars at either density.
-	 *
 	 * An option with a `tone` renders its selected state in that tone (the
 	 * badge's tint, so a status here and a status in a list read the same)
-	 * instead of the filled primary; options without stay as they were.
+	 * instead of the accent's.
+	 *
+	 * An `icon` stands before its label. `iconsOnly` drops the words where the icons
+	 * are known, as for a list and a table: the label is then the tooltip.
 	 */
-	import { statusToneClass } from '../badge/types.js';
+	import Icon from '../icon/Icon.svelte';
+	import { tintOf } from '../theme/tones.js';
+	import { getFieldContext } from './field.js';
 	import type { SelectOption } from './types.js';
 
 	let {
 		options,
 		value,
 		onchange,
+		label,
+		iconsOnly = false,
 		disabled = false,
 		class: klass = ''
 	}: {
-		options: SelectOption[];
+		options: readonly SelectOption[];
 		value: string;
 		/** Receives the selected option's value. */
 		onchange: (value: string) => void;
+		/** What is chosen here, for a reader who does not see the caption beside it. */
+		label?: string;
+		/** Every option needs an icon then. */
+		iconsOnly?: boolean;
 		disabled?: boolean;
 		class?: string;
 	} = $props();
+
+	const field = getFieldContext();
 </script>
 
-<div class="inline-flex rounded-lg border border-input p-0.5 {klass}" role="group">
+<div
+	class="vk-control inline-flex h-(--control) w-fit items-stretch gap-0.5 rounded-md border border-border bg-sunk p-0.5 {klass}"
+	role="group"
+	id={field?.id}
+	aria-label={label}
+	aria-describedby={field?.note}
+>
 	{#each options as option (option.value)}
 		{@const selected = value === option.value}
-		{@const toned = selected && option.tone ? statusToneClass[option.tone] : ''}
+		{@const toned = selected && option.tone ? tintOf(option.tone).class : ''}
 		<button
 			type="button"
 			{disabled}
 			aria-pressed={selected}
-			class="rounded-md px-3 text-sm font-medium transition-colors
-			       focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none
+			aria-label={iconsOnly ? option.label : undefined}
+			data-tip={iconsOnly ? option.label : undefined}
+			class="inline-flex items-center justify-center gap-1.5 rounded-sm text-sm {iconsOnly
+				? 'aspect-square'
+				: 'px-3'} font-medium transition-colors
+			       focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none
 			       disabled:opacity-50 {toned}"
-			class:bg-primary={selected && !option.tone}
-			class:text-primary-foreground={selected && !option.tone}
+			class:bg-accent={selected && !option.tone}
+			class:text-primary={selected && !option.tone}
 			class:text-muted-foreground={!selected}
 			class:hover:text-foreground={!selected && !disabled}
-			style="height: calc(var(--density-target) - 0.5rem)"
 			onclick={() => onchange(option.value)}
 		>
-			{option.label}
+			{#if option.icon}
+				<Icon icon={option.icon} weight={selected ? 'fill' : 'regular'} />
+			{/if}
+			{#if !iconsOnly}{option.label}{/if}
 		</button>
 	{/each}
 </div>

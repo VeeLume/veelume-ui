@@ -1,12 +1,13 @@
 <script lang="ts">
+	import { moved, wait } from '$lib/gallery/stand-in';
 	import { Surface, type GroupHeader } from '@veelume/ui';
 	import Case from '$lib/gallery/Case.svelte';
+	import Page from '$lib/gallery/Page.svelte';
 	import {
 		descriptor,
-		rows,
 		staticBrowse,
-		groupedRows,
 		groupedByAuthor,
+		foldedByEra,
 		groupedByEraAuthor,
 		bigGroupedDescriptor,
 		type DemoRow,
@@ -14,20 +15,24 @@
 	} from '$lib/gallery/fixtures.svelte';
 
 	const browse = staticBrowse();
+	let steps = $state(
+		['Cut the boards', 'Glue the top', 'Turn the legs', 'Sand it', 'Oil it'].map((title, i) => ({
+			key: `s${i}`,
+			title,
+			note: ''
+		}))
+	);
+	const ordered = { ...descriptor, sources: () => steps, facets: [], sorts: [] };
 	const emptyDescriptor = { ...descriptor, sources: () => [] };
 </script>
 
-<div class="grid max-w-3xl gap-6">
-	<h1 class="text-lg font-semibold">Surface.List</h1>
-
-	<p class="-mt-4 text-sm text-muted-foreground">
-		The list owns its own header — search and filters act on the list, so they ride inside it. See
-		<a class="underline" href="/gallery/list-header">Surface.ListHeader</a> for that band's own states.
-	</p>
-
+<Page
+	title="List"
+	intro="A list brings its own search and filters, draws its rows, and knows every state it can be in. Its header has a page of its own."
+>
 	<Case
-		title="ready"
-		note="Row anatomy: title, subtitle, trailing, badge. The last row is deliberately overlong — it must truncate, never wrap or widen the pane."
+		title="A row"
+		note="Title, second line, value and status. The long one is cut off and never widens the list."
 		frame={false}
 	>
 		<Surface.Root {descriptor} browse={staticBrowse()}>
@@ -35,55 +40,60 @@
 		</Surface.Root>
 	</Case>
 
-	<Case
-		title="selected"
-		note="Selection is passed in, not owned — it comes from the URL."
-		frame={false}
-	>
+	<Case title="One is open" note="The page says which, from its address." frame={false}>
 		<Surface.Root {descriptor} browse={staticBrowse()} selected="b">
 			<Surface.List status="ready" />
 		</Surface.Root>
 	</Case>
 
 	<Case
-		title="refreshing"
-		note="THE state both donor apps lacked. Data stays on screen while revalidating — collapsing this into `loading` blanks out good data, into `ready` makes it invisible."
+		title="In an order of your own"
+		note="Drag a row by its handle, or press the arrow keys on it. While you search the handles are gone, since a place among a few rows says nothing about all of them."
 		frame={false}
 	>
-		<Surface.Root {descriptor} browse={staticBrowse()}>
-			<Surface.List status="refreshing" />
+		<Surface.Root descriptor={ordered} browse={staticBrowse()}>
+			<Surface.List
+				move={async (r, to) => {
+					await wait(300);
+					steps = moved(steps, (s) => s.key === r.key, to);
+				}}
+			/>
 		</Surface.Root>
 	</Case>
 
-	<Case title="loading" frame={false}>
+	<Case
+		title="Loading for the first time"
+		note="Bars in the rows’ own lines, after a moment."
+		frame={false}
+	>
 		<Surface.Root descriptor={emptyDescriptor} browse={staticBrowse()}>
 			<Surface.List status="loading" />
 		</Surface.Root>
 	</Case>
 
 	<Case
-		title="error"
-		note="Reachable only because the gallery renders states directly — talking the backend into failing on demand is exactly the friction that leaves error states unseen."
+		title="It failed"
+		note="With nothing to show. The Failures page has the other case, rows that were already there."
 		frame={false}
 	>
 		<Surface.Root descriptor={emptyDescriptor} browse={staticBrowse()}>
-			<Surface.List status="error" />
+			<Surface.List
+				status="error"
+				error={{ kind: 'offline', message: 'The server did not answer within 10 seconds.' }}
+				onrefresh={() => {}}
+			/>
 		</Surface.Root>
 	</Case>
 
-	<Case
-		title="empty — nothing matches"
-		note="Distinct from 'nothing exists'. The label comes from the app's catalogue, so this one is German."
-		frame={false}
-	>
+	<Case title="Nothing yet" note="The page gives the words for it." frame={false}>
 		<Surface.Root descriptor={emptyDescriptor} browse={staticBrowse()}>
 			<Surface.List status="ready" />
 		</Surface.Root>
 	</Case>
 
 	<Case
-		title="filtered to nothing"
-		note="Same empty rendering, different cause: {rows.length} rows exist, the search excludes them all. Note the count strip — it appears ONLY while narrowing, so it costs nothing on a surface nobody has filtered, and when it does appear it answers the question just asked and carries the way out."
+		title="Nothing matches"
+		note="The list says so by itself, names what hides the rows and takes it away."
 		frame={false}
 	>
 		<Surface.Root {descriptor} browse={staticBrowse({ q: 'zzzz' })}>
@@ -92,8 +102,8 @@
 	</Case>
 
 	<Case
-		title="a replaced header owns the count"
-		note="With a `header` snippet the page draws its own band and puts its count there, so the narrowed-count strip stays away: no second count, and nothing pushes the rows down on the click that narrowed them. The strip still comes back to carry Load more when the source reports more."
+		title="With a header of its own"
+		note="A page that draws the header puts its count there, so the list shows none."
 		frame={false}
 	>
 		<Surface.Root {descriptor} browse={staticBrowse({ q: 'a' })}>
@@ -109,8 +119,8 @@
 	</Case>
 
 	<Case
-		title="fetching — the throbber"
-		note="A background fill is running. The track above the rows is reserved whenever a caller reports fetch activity at all, so the bar arriving never shifts the rows — and rows stay on screen throughout, which is the same promise `refreshing` makes."
+		title="Fetching"
+		note="Rows stay while the list fetches in the background. A bar moves along their top edge and takes no height, so nothing shifts."
 		frame={false}
 	>
 		<Surface.Root {descriptor} browse={staticBrowse()}>
@@ -119,8 +129,8 @@
 	</Case>
 
 	<Case
-		title="truncated — load more"
-		note="The count strip's trailing slot, shown only when the source reports more behind its cap. Reset is NOT here: it lives in the filter panel, while a narrowed count over a truncated set is where 'there may be more matches than these' needs its remedy."
+		title="More to load"
+		note="The source stopped at its limit. The bar at the bottom says so and stays in view, filtered or not; while it loads, its button is busy."
 		frame={false}
 	>
 		<Surface.Root {descriptor} browse={staticBrowse({ q: 'a' })}>
@@ -129,8 +139,8 @@
 	</Case>
 
 	<Case
-		title="aged — the 'as of' band"
-		note="'As of', never a warning: old is not stale, and a set nobody has changed in an hour is an hour old and correct. It appears only past `staleAfter` (a minute by default, forced here) so a surface keeping up spends nothing on it — an indicator that fires constantly is one people learn to ignore. Bottom, because it is ambient status rather than something you reach for."
+		title="Old rows"
+		note="Past the limit the page sets, for a list that stands among others. A page with one list says it in its header."
 		frame={false}
 	>
 		<Surface.Root {descriptor} browse={staticBrowse()}>
@@ -144,8 +154,8 @@
 	</Case>
 
 	<Case
-		title="grouped — one level"
-		note="Sections are presentation partitioning, run AFTER sort: rows keep title order inside each group, groups keep first-appearance order (which inherits the sort — these authors are alphabetical by their first title, not by name). The header count is the group's VISIBLE rows."
+		title="In groups"
+		note="Rows keep their order inside a group, and the count is what is visible."
 		frame={false}
 	>
 		<Surface.Root descriptor={groupedByAuthor} browse={staticBrowse()}>
@@ -154,8 +164,8 @@
 	</Case>
 
 	<Case
-		title="grouped — two levels"
-		note="Hearth's taxonomy shape. The outer level supplies `compare` (chronological eras), the inner keeps first-appearance. Hierarchy = typography (heading vs kicker) + one-directional indentation: each header at its level's edge, every row one step past the DEEPEST level — content always right of its label. The row inset is a surface CONSTANT (sections are uniform depth, unlike trees), which is why rows never carry depth data. Le Guin appears under two eras here but was ONE group in the previous case."
+		title="In groups within groups"
+		note="Every row stands one step further in than the deepest heading."
 		frame={false}
 	>
 		<Surface.Root descriptor={groupedByEraAuthor} browse={staticBrowse()}>
@@ -164,8 +174,33 @@
 	</Case>
 
 	<Case
-		title="grouped — narrowing empties groups"
-		note="Empty groups DO NOT EXIST: sections are emitted from actual rows, so a search that excludes an author removes the header with the rows. {groupedRows.length} rows exist; only Butler's survives the query. Absence stays neutral — no header skeleton."
+		title="A group that begins closed"
+		note="For what is finished or past. It stands after the others in every order, and its heading opens it, also with the arrow keys. The open row is never hidden in it."
+		frame={false}
+	>
+		<div class="grid gap-3 sm:grid-cols-2">
+			<Surface.Root descriptor={foldedByEra} browse={staticBrowse()}>
+				<Surface.List status="ready" />
+			</Surface.Root>
+			<Surface.Root descriptor={foldedByEra} browse={staticBrowse()} selected="g2">
+				<Surface.List status="ready" />
+			</Surface.Root>
+		</div>
+	</Case>
+
+	<Case
+		title="A closed group while searching"
+		note="The search looks inside, so what it finds there is in sight."
+		frame={false}
+	>
+		<Surface.Root descriptor={foldedByEra} browse={staticBrowse({ q: 'le guin' })}>
+			<Surface.List status="ready" />
+		</Surface.Root>
+	</Case>
+
+	<Case
+		title="Groups while searching"
+		note="A group with nothing left in it is gone."
 		frame={false}
 	>
 		<Surface.Root descriptor={groupedByAuthor} browse={staticBrowse({ q: 'kindred' })}>
@@ -174,8 +209,8 @@
 	</Case>
 
 	<Case
-		title="grouped — custom header snippet"
-		note="The `group` snippet replaces the default header, for aggregates it can't know about — here a year span read from the entry's rows. The rows themselves keep the default rendering."
+		title="Group headings of the page’s own"
+		note="For a sum or a count the list cannot know."
 		frame={false}
 	>
 		<Surface.Root descriptor={groupedByEraAuthor} browse={staticBrowse()}>
@@ -196,16 +231,8 @@
 		</Surface.Root>
 	</Case>
 
-	<Case
-		title="grouped + windowed — 600 rows"
-		note="Past the windowing threshold headers become windowed entries like any row, measured by the same ResizeObserver. This is also why sticky headers are deliberately not offered: position:sticky dies inside a translateY-positioned entry — a structural conflict, not an oversight."
-		frame={false}
-	>
-		<!-- Height bounded from OUTSIDE the surface: `h-80` on the List itself
-		     would lose to its own flex-1 (a non-auto flex-basis wins the main
-		     axis), the container would stretch to content, nothing would clip,
-		     and windowing — which engages only when it clips — would stay
-		     neutral. App layouts bound surfaces the same way. -->
+	<Case title="600 rows in groups" note="Only what is visible is drawn." frame={false}>
+		<!-- Bounded from outside: the list only draws a part when it has to scroll. -->
 		<div class="h-80">
 			<Surface.Root descriptor={bigGroupedDescriptor} browse={staticBrowse()}>
 				<Surface.List status="ready" />
@@ -214,8 +241,8 @@
 	</Case>
 
 	<Case
-		title="custom row snippet"
-		note="The escape hatch. /catalog uses exactly this for expandable rows rather than forking the component."
+		title="Rows of the page’s own"
+		note="The list keeps its header, states and scrolling."
 		frame={false}
 	>
 		<Surface.Root {descriptor} {browse}>
@@ -236,4 +263,4 @@
 			</Surface.List>
 		</Surface.Root>
 	</Case>
-</div>
+</Page>

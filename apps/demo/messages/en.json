@@ -1,11 +1,4 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
-	"home_title": "Veelume UI Demo",
-	"home_subtitle": "Scaffolded from VeeLume template-tauri. Replace this page.",
-	"kit_search": "Search…",
-	"kit_empty": "Nothing matches",
-	"kit_loading": "Loading…",
-	"kit_load_more": "Load more",
-	"kit_updated_at": "Updated {when}",
-	"kit_refresh": "Refresh"
+	"home_title": "Overview"
 }

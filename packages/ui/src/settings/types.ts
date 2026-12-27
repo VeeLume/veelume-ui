@@ -18,3 +18,14 @@ export type SettingsCategory = {
 	icon?: Icon;
 	path: string;
 };
+
+/** The page of the shortcuts. It is the kit's, so no route of the app has to exist
+ *  for it. */
+export const shortcutsPath = (root: string) => `${root}?shortcuts`;
+
+/** Whether the user is in this category. */
+export function isOpen(url: URL, category: Pick<SettingsCategory, 'path'>): boolean {
+	const [path, query] = category.path.split('?');
+	if (query) return url.pathname === path && url.searchParams.has(query);
+	return url.pathname === path || url.pathname.startsWith(`${path}/`);
+}

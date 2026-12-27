@@ -1,9 +1,27 @@
 <script lang="ts">
-	import { Progress, Actions, Loading } from '@veelume/ui';
+	/** Waiting: the parts themselves first, a spinner where none fits. */
+	import {
+		Actions,
+		Age,
+		Button,
+		Card,
+		Figure,
+		Figures,
+		Loading,
+		PageHeader,
+		Progress,
+		ShareBar,
+		ShortList,
+		Skeleton,
+		getKitContext,
+		sampleRows
+	} from '@veelume/ui';
 	import Case from '$lib/gallery/Case.svelte';
-	import { Plus } from 'lucide-svelte';
+	import Page from '$lib/gallery/Page.svelte';
 
-	// A moving specimen — a static bar cannot show that the fill is animated.
+	const kit = getKitContext();
+	const f = $derived(kit.format);
+
 	let value = $state(35);
 	$effect(() => {
 		const id = setInterval(() => (value = value >= 100 ? 0 : value + 5), 700);
@@ -15,61 +33,128 @@
 		busy = true;
 		setTimeout(() => (busy = false), 2000);
 	}
+
+	/** How long the pretended request takes. */
+	let waiting = $state(false);
+	let timer: ReturnType<typeof setTimeout>;
+	function load(ms: number) {
+		clearTimeout(timer);
+		waiting = true;
+		timer = setTimeout(() => (waiting = false), ms);
+	}
+
+	const orders = $derived([
+		{
+			key: 'a',
+			title: 'Benches, set of 12',
+			subtitle: f.date('2027-01-08'),
+			trailing: f.money(4200)
+		},
+		{ key: 'b', title: 'Reception desk', subtitle: f.date('2027-01-15'), trailing: f.money(6150) },
+		{ key: 'c', title: 'Library shelves', subtitle: f.date('2027-02-02'), trailing: f.money(9800) }
+	]);
+
+	const HOUR = 60 * 60_000;
+	let checked = $state(Date.now() - 3 * HOUR);
+	let checking = $state(false);
+	function check() {
+		checking = true;
+		setTimeout(() => ((checking = false), (checked = Date.now())), 1500);
+	}
 </script>
 
-<div class="grid max-w-3xl gap-6">
-	<h1 class="text-lg font-semibold">Progress & busy actions</h1>
+{#snippet cards(rows: { key: string; title: string }[], figure: string | null)}
+	<div class="grid gap-4 md:grid-cols-2">
+		<Card title="December">
+			<Figures>
+				<Figure label="Open orders" value={figure} note="2 are late" />
+				<Figure label="Hours booked" value={figure}>
+					<ShareBar value={312} total={400} label="Hours booked" text="of 400" />
+				</Figure>
+			</Figures>
+		</Card>
+		<Card title="Due next" flush><ShortList {rows} /></Card>
+	</div>
+{/snippet}
 
-	<p class="-mt-4 text-sm text-muted-foreground">
-		For work whose completion is reportable — a data cook, a patch apply, a download.
-		<code>Loading</code> says "something is happening"; this says "how far along".
-	</p>
-
+<Page
+	title="Loading"
+	intro="What is on screen stays there while it is read again. Only a page that has nothing yet draws the bars of what is coming, and a short wait shows nothing at all."
+>
 	<Case
-		title="determinate"
-		note="`value` present → a filled track. The readout defaults to the percentage and goes through the kit's number formatter, so it follows the formatting locale like every other number."
-		frame
+		title="Bars drawn by the real parts"
+		note="The same cards, figures and rows with stand-in values. Load it and watch the lines: nothing moves when the content comes. The quick one is over before any bar would show."
+		frame={false}
 	>
-		<Progress {value} label="Cooking reference data" />
+		<div class="mb-3 flex flex-wrap gap-2">
+			<Button variant="secondary" onclick={() => load(2500)}>Load slowly</Button>
+			<Button variant="secondary" onclick={() => load(200)}>Load quickly</Button>
+		</div>
+		<Skeleton on={waiting}>
+			{#snippet sample()}
+				{@render cards(sampleRows(3, { subtitle: true, trailing: true }), '000')}
+			{/snippet}
+			{@render cards(orders, f.number(17))}
+		</Skeleton>
+	</Case>
+
+	<Case title="The bars, standing still" frame={false}>
+		<Skeleton on>
+			{#snippet sample()}
+				{@render cards(sampleRows(3, { subtitle: true, trailing: true, badge: true }), '000')}
+			{/snippet}
+		</Skeleton>
 	</Case>
 
 	<Case
-		title="indeterminate"
-		note="`value` ABSENT — not a mode prop. Determinate-vs-not is whether you know the number; a variant flag would let a caller claim a percentage it does not have."
-		frame
+		title="How old the data is"
+		note="Silent while it is fresh. The page sets the limit, here an hour, and past it the age shows beside the page's actions with a way to read it again."
+		frame={false}
 	>
-		<Progress label="Scanning installs" />
-	</Case>
-
-	<Case
-		title="custom detail, no label"
-		note="The trailing slot takes a count, an ETA, a file name. Both label and detail are optional — a bar under its own heading needs neither."
-		frame
-	>
-		<Progress value={62} max={100} detail="1,204 of 1,940 keys" />
-		<div class="mt-3"><Progress value={3} max={4} /></div>
-	</Case>
-
-	<Case
-		title="Action.busy"
-		note="The pending state as a tier property, so the position invariant covers it too. The spinner takes the ICON slot rather than adding a glyph — the button must not resize when its work starts — and busy implies disabled. Click Apply."
-		frame
-	>
-		<Actions
-			primary={{ label: 'Apply', icon: Plus, onclick: run, busy }}
-			secondary={[{ label: 'Re-scan', onclick: run, busy }]}
-			overflow={[{ label: 'Remove', destructive: true, onclick: run, busy }]}
-		/>
-	</Case>
-
-	<Case
-		title="beside Loading"
-		note="The two are different claims. Loading is the boot screen and the pane-sized placeholder; a bar belongs where the work has a measurable extent."
-		frame
-	>
-		<div class="flex items-center gap-6">
-			<Loading label="Starting up" />
-			<div class="flex-1"><Progress value={45} label="Downloading update" /></div>
+		<div class="overflow-hidden rounded-lg border border-border">
+			<PageHeader
+				title="Prices"
+				age={{ at: checked, limit: HOUR, onrefresh: check, busy: checking }}
+			/>
+			<p class="p-(--pad) text-sm text-muted-foreground">Read {f.age(checked)}.</p>
+		</div>
+		<div class="mt-3 flex flex-wrap items-center gap-4">
+			<Button variant="secondary" onclick={() => (checked = Date.now() - 3 * HOUR)}
+				>Make it three hours old</Button
+			>
+			<Age at={checked} limit={HOUR} />
 		</div>
 	</Case>
-</div>
+
+	<Case
+		title="A spinner"
+		note="For the start of the app, or where nothing is known about what will come. It comes late too."
+	>
+		<div class="flex flex-wrap items-center gap-10">
+			<Loading />
+			<Loading label="Starting up" detail="This takes longer after an update" />
+		</div>
+	</Case>
+
+	<Case
+		title="Work with a known extent"
+		note="With a value it is a bar that fills, without one it only says that something runs."
+	>
+		<div class="grid gap-4">
+			<Progress {value} label="Reading the price list" />
+			<Progress value={62} detail="{f.number(1204)} of {f.number(1940)} rows" />
+			<Progress label="Looking for printers" />
+		</div>
+	</Case>
+
+	<Case
+		title="A button at work"
+		note="The spinner takes the icon's place, so the button keeps its size. Press Apply."
+	>
+		<Actions
+			primary={{ label: 'Apply', icon: 'add', onclick: run, busy }}
+			secondary={[{ label: 'Scan again', onclick: run, busy }]}
+			overflow={[{ label: 'Remove', destructive: true, guard: 'own', onclick: run, busy }]}
+		/>
+	</Case>
+</Page>

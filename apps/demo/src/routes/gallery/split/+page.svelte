@@ -1,21 +1,23 @@
 <script lang="ts">
-	import { Surface } from '@veelume/ui';
+	import { PageHeader, Surface } from '@veelume/ui';
 	import Case from '$lib/gallery/Case.svelte';
 	import { descriptor, staticBrowse } from '$lib/gallery/fixtures.svelte';
 
 	let collapsed = $state(false);
+	let narrowly = $state<string | null>('b');
 </script>
 
 <div class="grid max-w-4xl gap-6">
 	<h1 class="text-lg font-semibold">Surface.Split</h1>
 	<p class="-mt-4 text-sm text-muted-foreground">
-		The one place the layout opinion lives. Narrow the window to see the responsive half: on a phone
-		the list IS the page, and picking a record makes it step aside.
+		A list and the open record, side by side where both have room. Its own width decides and not the
+		window’s, so a sidebar beside it counts. Where they have no room they take turns, and picking a
+		record makes the list step aside.
 	</p>
 
 	<Case
 		title="collapsible list"
-		note="One control, one position — Surface.Supporting's model mirrored. The panel glyph leads the list header; collapsed, the list folds into a 48px rail with the same glyph in exactly the same spot, so hiding and showing never move the target. It replaced a docked edge tab that reserved nothing and that nobody could find. Controlled like Switch; omit `oncollapse` and neither control exists. `md:` and up, since below that the panes already take turns being the whole page."
+		note="One control, one position — Surface.Supporting's model mirrored. The panel glyph leads the list header; collapsed, the list folds into a 48px rail with the same glyph in exactly the same spot, so hiding and showing never move the target. It replaced a docked edge tab that reserved nothing and that nobody could find. Controlled like Switch; omit `oncollapse` and neither control exists. Only while both have room, since otherwise they already take turns being the whole page."
 		frame={false}
 	>
 		<div class="h-56">
@@ -87,6 +89,28 @@
 					{#snippet detail()}
 						<div class="h-full rounded-lg border border-border bg-card p-3 text-sm">
 							One record, full width.
+						</div>
+					{/snippet}
+				</Surface.Split>
+			</Surface.Root>
+		</div>
+	</Case>
+
+	<Case
+		title="too narrow for both"
+		note="The same as the one above, in 36rem. The record takes the place of the list."
+		frame={false}
+	>
+		<div class="grid h-56 max-w-xl">
+			<Surface.Root {descriptor} browse={staticBrowse()} selected={narrowly}>
+				<Surface.Split>
+					{#snippet list()}<Surface.List
+							status="ready"
+							onselect={(r) => (narrowly = r.key)}
+						/>{/snippet}
+					{#snippet detail()}
+						<div class="h-full overflow-hidden rounded-lg border border-border bg-card">
+							<PageHeader title="Use of Weapons" onback={() => (narrowly = null)} />
 						</div>
 					{/snippet}
 				</Surface.Split>

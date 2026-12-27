@@ -68,3 +68,43 @@ export function formatLocaleNumber(
 		return String(value);
 	}
 }
+
+/** How a number is stored and how it is written, where those differ. */
+export type NumberLook = {
+	format?: Intl.NumberFormatOptions;
+	/** Stored = shown × scale: a cents column edited as euros. */
+	scale?: number;
+};
+
+/** `Intl` shows a stored 0.19 as "19 %", so 19 is also what a reader types. */
+const shownPerStored = ({ format, scale = 1 }: NumberLook) =>
+	(format?.style === 'percent' ? 100 : 1) / scale;
+
+/** 0.07 × 100 is 7.000000000000001 to a computer, and never to a reader. */
+const clean = (n: number) => Number(n.toPrecision(14));
+
+/** A stored number as it reads: "1.234,50 €". */
+export function showNumber(stored: number | null, locale: string, look: NumberLook = {}): string {
+	if (stored == null) return '';
+	return formatLocaleNumber(stored / (look.scale ?? 1), locale, look.format);
+}
+
+/** The same for typing: every digit it has, and nothing to type around. */
+export function editNumber(stored: number | null, locale: string, look: NumberLook = {}): string {
+	if (stored == null) return '';
+	return formatLocaleNumber(clean(stored * shownPerStored(look)), locale, {
+		useGrouping: false,
+		maximumFractionDigits: 20
+	});
+}
+
+/** What was typed, as it is stored. Null is an empty field, undefined no number. */
+export function readNumber(
+	text: string,
+	locale: string,
+	look: NumberLook = {}
+): number | null | undefined {
+	if (!text.trim()) return null;
+	const n = parseLocaleNumber(text, locale);
+	return n == null ? undefined : clean(n / shownPerStored(look));
+}

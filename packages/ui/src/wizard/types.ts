@@ -17,6 +17,8 @@ export type WizardStep = {
 	 *  module here, so a step spliced in from a registry says where it came
 	 *  from. Omit for the app's own steps. */
 	tag?: string;
+	/** What this step is about, above its content. One or two sentences. */
+	note?: string;
 	/**
 	 * Gate the forward action. Omit and the step is always passable, which is
 	 * the safer default for a flow whose whole job is to be finishable.
