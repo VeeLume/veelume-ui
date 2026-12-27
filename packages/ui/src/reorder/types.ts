@@ -1,7 +1,11 @@
 /** Moving a row of a list to another place: the arithmetic, without a page. */
 
+import type { Action } from '../actions/types.js';
+
 /** What the handle of a row listens to. */
 export type RowHandle = {
+	/** What its menu offers, for those who cannot drag. */
+	places: () => Action[];
 	onpointerdown: (e: PointerEvent) => void;
 	onkeydown: (e: KeyboardEvent) => void;
 	onblur: () => void;

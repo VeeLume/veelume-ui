@@ -1,6 +1,7 @@
 /**
  * A list whose rows the user puts in order: by the handle with mouse or finger,
- * or with the arrow keys on that handle.
+ * with the arrow keys on that handle, or from the menu it opens when it is pressed
+ * and not dragged.
  *
  * The new order shows at once and is stored behind it. Several presses of a key
  * are one move, stored after a pause or when the handle is left. A move that
@@ -9,7 +10,9 @@
  * The rows are found by `data-reorder` inside `element`, one per row.
  */
 import { tick } from 'svelte';
+import type { Action } from '../actions/types.js';
 import type { KitError } from '../collection/types.js';
+import type { LabelBag } from '../context/labels.js';
 import { asKitError } from '../state/types.js';
 import { inOrder, moved, placeOf, roomFor, type RowHandle } from './types.js';
 import { scrollToElement } from '../scroll/index.js';
@@ -23,6 +26,7 @@ export type ReorderIO<T> = {
 	/** Stores the row at its new place, counted in the finished order. */
 	move: (row: T, to: number) => Promise<unknown> | void;
 	element: () => HTMLElement | null;
+	labels: () => LabelBag;
 	/** Told to a reader who cannot see the row move. */
 	onplaced?: (row: T, place: number, count: number) => void;
 };
@@ -142,6 +146,15 @@ export function createReorder<T>(io: ReorderIO<T>) {
 		await nudge(by, key, e.currentTarget as HTMLElement);
 	}
 
+	/** From the menu of its handle: stored at once, since nothing follows. */
+	async function send(key: string, to: number) {
+		if (drag || !place(key, to)) return;
+		store();
+		await tick();
+		const row = io.element()?.querySelectorAll<HTMLElement>('[data-reorder]')[to];
+		if (row) scrollToElement(row, { move: 'jump' });
+	}
+
 	/** The row moves in the page, and an element that is moved loses the focus. */
 	async function hold(handle: HTMLElement) {
 		refocusing = true;
@@ -175,6 +188,22 @@ export function createReorder<T>(io: ReorderIO<T>) {
 		handle(row: T): RowHandle {
 			const key = io.key(row);
 			return {
+				places: () => {
+					const from = shown.findIndex((r) => io.key(r) === key);
+					const last = shown.length - 1;
+					const to = (label: string, at: number): Action => ({
+						label,
+						disabled: at < 0 || at > last || at === from,
+						onclick: () => void send(key, at)
+					});
+					const words = io.labels();
+					return [
+						to(words.moveUp(), from - 1),
+						to(words.moveDown(), from + 1),
+						to(words.moveFirst(), 0),
+						to(words.moveLast(), last)
+					];
+				},
 				onpointerdown: (e: PointerEvent) => start(e, key),
 				onkeydown: (e: KeyboardEvent) => void press(e, key),
 				onblur: () => {

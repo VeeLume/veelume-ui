@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { labelsFor } from '../src/context/labels.ts';
 import { createReorder } from '../src/reorder/index.svelte.ts';
 import { inOrder, moved, placeOf, roomFor } from '../src/reorder/types.ts';
 
@@ -52,6 +53,7 @@ const later = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 function list(move: (row: string, to: number) => Promise<unknown>) {
 	const heard: string[] = [];
 	const order = createReorder<string>({
+		labels: () => labelsFor('en'),
 		rows: () => ['a', 'b', 'c'],
 		key: (r) => r,
 		move,
@@ -60,6 +62,25 @@ function list(move: (row: string, to: number) => Promise<unknown>) {
 	});
 	return { order, heard };
 }
+
+test('the menu of a handle offers the places a row can go to', async () => {
+	const calls: [string, number][] = [];
+	const { order, heard } = list(async (row, to) => calls.push([row, to]));
+	const places = order.handle('a').places();
+	assert.deepEqual(
+		places.map((p) => [p.label, !!p.disabled]),
+		[
+			['Move up', true],
+			['Move down', false],
+			['To the start', true],
+			['To the end', false]
+		]
+	);
+	places[3]!.onclick!();
+	await later();
+	assert.deepEqual(calls, [['a', 2]]);
+	assert.deepEqual(heard, ['a 3 3']);
+});
 
 test('several presses are one move, stored when the handle is left', async () => {
 	const calls: [string, number][] = [];

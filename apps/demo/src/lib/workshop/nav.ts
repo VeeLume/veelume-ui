@@ -65,7 +65,7 @@ export const settingsPages: SettingsCategory[] = [
 	{
 		id: 'you',
 		label: 'You and this device',
-		description: 'Who you are, theme and density',
+		description: 'Who you are, theme, density and accessibility',
 		icon: 'account',
 		path: `${settingsRoot}/you`
 	},

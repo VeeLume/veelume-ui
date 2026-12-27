@@ -183,6 +183,12 @@ export { Picker, PickerDialog } from './picker/index.js';
 export { storedValue } from './stored/index.svelte.js';
 export type { StoredValue } from './stored/index.svelte.js';
 
+// ── L1: accessibility ──────────────────────────────────────────────────────
+// What a person needs from every app: contrast, status colours, text size, less
+// motion, and messages that wait. It applies itself; `Settings.Accessibility` is
+// where it is chosen.
+export { access } from './access/index.svelte.js';
+
 // ── L2: files ──────────────────────────────────────────────────────────────
 // Dropped or picked, checked, and refused with a reason. How far they are on
 // their way is the app's to show, with a `Progress` each.
@@ -312,7 +318,7 @@ export { breakpoints } from './theme/breakpoints.svelte.js';
 // The colour generator, for a page that shows or picks a theme. An app's own
 // colours come from the `veelume-theme` command instead, once.
 export { contrast, roles, themeCss, themeTokens } from './theme/palette.js';
-export type { Hue, Roles, Scheme, Seed, Ships } from './theme/palette.js';
+export type { Hue, Roles, Scheme, Seed, Seen, Ships } from './theme/palette.js';
 
 // ── L1: icons ──────────────────────────────────────────────────────────────
 // Named by meaning; every `icon` prop takes such a name or a component.

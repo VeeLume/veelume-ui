@@ -224,6 +224,7 @@
 		key: (r) => r.key,
 		move: (r, to) => move?.(r, to),
 		element: () => list,
+		labels: () => kit.labels,
 		onplaced: (r, place, count) => (said = kit.labels.movedTo({ name: r.title, place, count }))
 	});
 	function backWhy(r: R) {

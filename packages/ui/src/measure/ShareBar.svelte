@@ -56,7 +56,7 @@
 	aria-valuenow={Math.round(share * 100)}
 	aria-valuetext={words || undefined}
 >
-	<span class="h-1.5 min-w-12 flex-1 overflow-hidden rounded-sm bg-muted">
+	<span data-track class="h-1.5 min-w-12 flex-1 overflow-hidden rounded-sm bg-muted">
 		<span class="block h-full {look.class}" style="width:{share * 100}%;{look.style ?? ''}"></span>
 	</span>
 	{#if words}

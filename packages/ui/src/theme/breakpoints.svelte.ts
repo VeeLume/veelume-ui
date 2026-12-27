@@ -41,12 +41,14 @@ class Breakpoints {
 	}
 
 	constructor() {
-		if (typeof window !== 'undefined') {
-			window.addEventListener('resize', () => {
-				this.#window = window.innerWidth;
-				this.scale = textScale();
-			});
-		}
+		if (typeof window !== 'undefined') window.addEventListener('resize', () => this.measure());
+	}
+
+	/** After the text has changed its size, which no event tells. */
+	measure() {
+		if (typeof window === 'undefined') return;
+		this.#window = window.innerWidth;
+		this.scale = textScale();
 	}
 
 	get isCompact() {

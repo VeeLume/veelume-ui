@@ -56,6 +56,7 @@
 		</div>
 	{/if}
 	<div
+		data-track
 		class="h-1.5 overflow-hidden rounded-full bg-muted"
 		role="progressbar"
 		aria-label={label ?? kit.labels.loading()}

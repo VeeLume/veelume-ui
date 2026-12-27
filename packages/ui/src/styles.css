@@ -424,7 +424,49 @@
 	}
 }
 
-/* Motion is only for things that appear or leave, and never makes anyone wait. */
+/* The size of the text (`access.text`), on top of what the browser is set to. All sizes
+   are in rem and follow. */
+:root[data-text='large'] {
+	font-size: 115%;
+}
+:root[data-text='larger'] {
+	font-size: 130%;
+}
+
+/* More contrast (`access.contrast`): the colours come from the theme, and what is only a
+   ground or a wash gets an edge. */
+[data-contrast='more'] {
+	:is([aria-current]:not([aria-current='false']), [aria-selected='true'], [aria-pressed='true']),
+	:is([role='radio'], [role='switch'])[aria-checked='true'],
+	[data-highlighted] {
+		outline: 1px solid var(--ring);
+		outline-offset: -1px;
+	}
+	/* A bar's whole, too: its track is hardly darker than the card. */
+	.vk-button,
+	[data-track],
+	:has(> [data-fill]) {
+		outline: 1px solid var(--outline);
+		outline-offset: -1px;
+	}
+	:focus-visible {
+		outline: 3px solid var(--ring);
+		outline-offset: 1px;
+	}
+}
+
+/* Motion is only for things that appear or leave, and never makes anyone wait. Said
+   twice: by the system, and in the app (`access.motion`). */
+:root[data-motion='less'] {
+	&,
+	*,
+	::before,
+	::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+	}
+}
 @media (prefers-reduced-motion: reduce) {
 	*,
 	::before,

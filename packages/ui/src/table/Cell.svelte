@@ -40,6 +40,7 @@
 		<!-- At the start of its column whatever the figure’s length, so bars compare. -->
 		<span
 			aria-hidden="true"
+			data-track
 			class="mr-auto h-1 w-14 shrink-0 overflow-hidden rounded-full bg-secondary {TONE[
 				tone ?? 'primary'
 			]}"

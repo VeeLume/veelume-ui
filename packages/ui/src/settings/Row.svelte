@@ -39,7 +39,7 @@
 			<span class="block text-xs text-muted-foreground">{hint}</span>
 		{/if}
 	</span>
-	<span class="flex shrink-0 items-center">
+	<span class="flex max-w-full shrink-0 flex-wrap items-center gap-y-2">
 		{@render children()}
 	</span>
 </div>

@@ -48,7 +48,7 @@
 
 	<Case
 		title="In an order of your own"
-		note="Drag a row by its handle, or press the arrow keys on it. While you search the handles are gone, since a place among a few rows says nothing about all of them."
+		note="Drag a row by its handle, press the arrow keys on it, or press it for a menu. While you search the handles are gone, since a place among a few rows says nothing about all of them."
 		frame={false}
 	>
 		<Surface.Root descriptor={ordered} browse={staticBrowse()}>

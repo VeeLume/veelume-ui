@@ -145,6 +145,27 @@ export type LabelBag = {
 	// ── shell ────────────────────────────────────────────────────────────────
 	/** The settings entry in the rail footer, and the settings pane title. */
 	settings: () => string;
+	/** What a person needs from every app (`Settings.Accessibility`). */
+	accessibility: () => string;
+	contrast: () => string;
+	/** Under what can follow the device. */
+	followsDevice: () => string;
+	/** The choice that does. */
+	asDevice: () => string;
+	contrastNormal: () => string;
+	contrastMore: () => string;
+	statusColours: () => string;
+	statusColoursHint: () => string;
+	greenRed: () => string;
+	blueOrange: () => string;
+	textSize: () => string;
+	textNormal: () => string;
+	textLarge: () => string;
+	textLarger: () => string;
+	motion: () => string;
+	motionLess: () => string;
+	keepMessages: () => string;
+	keepMessagesHint: () => string;
 	/** Desktop placeholder when no settings category is selected. */
 	selectCategory: () => string;
 	/** The bottom bar's overflow collector slot. */
@@ -169,6 +190,8 @@ export type LabelBag = {
 	undo: () => string;
 	/** Accessible name for a toast's / a center row's close button. */
 	dismiss: () => string;
+	/** Above several toasts. */
+	closeAll: () => string;
 	/** The center with no notifications this session. */
 	nothingYet: () => string;
 	/** The center's live-activity section heading. */
@@ -248,6 +271,11 @@ export type LabelBag = {
 	/** In the sheet of a row, where the handle has no room. */
 	moveUp: () => string;
 	moveDown: () => string;
+	/** In the menu of a handle, for those who cannot drag. */
+	moveLeft: () => string;
+	moveRight: () => string;
+	moveFirst: () => string;
+	moveLast: () => string;
 	placeOf: (a: { place: number; count: number }) => string;
 	/** The action that lets the user arrange a dashboard, and what ends it. */
 	arrangeCards: () => string;
@@ -449,6 +477,24 @@ export const englishLabels: LabelBag = {
 	tabOpenBelow: () => 'Open below',
 	tabPreviewHint: ({ title }) => `${title}, a preview. Select it again to keep it.`,
 	settings: () => 'Settings',
+	accessibility: () => 'Accessibility',
+	contrast: () => 'Contrast',
+	followsDevice: () => 'System follows this device.',
+	asDevice: () => 'System',
+	contrastNormal: () => 'Normal',
+	contrastMore: () => 'More',
+	statusColours: () => 'Good and bad',
+	statusColoursHint: () => 'Blue and orange are easier to tell apart with colour blindness.',
+	greenRed: () => 'Green and red',
+	blueOrange: () => 'Blue and orange',
+	textSize: () => 'Text size',
+	textNormal: () => 'Normal',
+	textLarge: () => 'Large',
+	textLarger: () => 'Larger',
+	motion: () => 'Motion',
+	motionLess: () => 'Less',
+	keepMessages: () => 'Keep messages',
+	keepMessagesHint: () => 'They stay until you close them.',
 	selectCategory: () => 'Select a category',
 	more: () => 'More',
 	sections: () => 'Sections',
@@ -460,6 +506,7 @@ export const englishLabels: LabelBag = {
 	clearAll: () => 'Clear all',
 	undo: () => 'Undo',
 	dismiss: () => 'Dismiss',
+	closeAll: () => 'Close all',
 	nothingYet: () => 'Nothing yet',
 	now: () => 'Now',
 	earlier: () => 'Earlier',
@@ -500,16 +547,21 @@ export const englishLabels: LabelBag = {
 	remove: () => 'Remove',
 	order: () => 'Order',
 	moveOne: ({ name }) => `Move ${name}`,
-	moveHint: () => 'Drag, or press the up and down arrows',
+	moveHint: () => 'Drag, use the up and down arrows, or press for a menu',
 	movedTo: ({ name, place, count }) => `${name} is now ${place} of ${count}`,
 	moveUp: () => 'Move up',
 	moveDown: () => 'Move down',
+	moveLeft: () => 'Move left',
+	moveRight: () => 'Move right',
+	moveFirst: () => 'To the start',
+	moveLast: () => 'To the end',
 	placeOf: ({ place, count }) => `${place} of ${count}`,
 	arrangeCards: () => 'Arrange',
 	arrangeDone: () => 'Done',
-	arrangeHint: () => 'Drag a card by its handle to move it, or by its corner to change its size.',
+	arrangeHint: () =>
+		'Drag a card by its handle to move it, or by its corner to change its size. Press either for a menu.',
 	arrangeReset: () => 'Back to the usual cards',
-	moveCardHint: () => 'Drag, or press the arrow keys',
+	moveCardHint: () => 'Drag, use the arrow keys, or press for a menu',
 	sizeOf: ({ name }) => `Size of ${name}`,
 	sizeHint: () => 'Drag to change the size, or press for all sizes',
 	cardSize: ({ columns, rows }) => `${columns} wide and ${rows} high`,
@@ -645,6 +697,24 @@ export const germanLabels: LabelBag = {
 	tabPreviewHint: ({ title }) =>
 		`${title}, eine Vorschau. Noch einmal auswählen, um sie zu behalten.`,
 	settings: () => 'Einstellungen',
+	accessibility: () => 'Barrierefreiheit',
+	contrast: () => 'Kontrast',
+	followsDevice: () => 'System folgt diesem Gerät.',
+	asDevice: () => 'System',
+	contrastNormal: () => 'Normal',
+	contrastMore: () => 'Mehr',
+	statusColours: () => 'Gut und schlecht',
+	statusColoursHint: () => 'Blau und Orange sind bei Farbenblindheit leichter zu unterscheiden.',
+	greenRed: () => 'Grün und Rot',
+	blueOrange: () => 'Blau und Orange',
+	textSize: () => 'Schriftgröße',
+	textNormal: () => 'Normal',
+	textLarge: () => 'Groß',
+	textLarger: () => 'Größer',
+	motion: () => 'Bewegung',
+	motionLess: () => 'Weniger',
+	keepMessages: () => 'Meldungen behalten',
+	keepMessagesHint: () => 'Sie bleiben, bis du sie schließt.',
 	selectCategory: () => 'Kategorie auswählen',
 	more: () => 'Mehr',
 	sections: () => 'Bereiche',
@@ -656,6 +726,7 @@ export const germanLabels: LabelBag = {
 	clearAll: () => 'Alle entfernen',
 	undo: () => 'Rückgängig',
 	dismiss: () => 'Entfernen',
+	closeAll: () => 'Alle schließen',
 	nothingYet: () => 'Noch nichts',
 	now: () => 'Jetzt',
 	earlier: () => 'Früher',
@@ -698,17 +769,21 @@ export const germanLabels: LabelBag = {
 	remove: () => 'Entfernen',
 	order: () => 'Reihenfolge',
 	moveOne: ({ name }) => `${name} verschieben`,
-	moveHint: () => 'Ziehen oder die Pfeiltasten nach oben und unten drücken',
+	moveHint: () => 'Ziehen, die Pfeiltasten benutzen oder drücken für ein Menü',
 	movedTo: ({ name, place, count }) => `${name} steht jetzt auf Platz ${place} von ${count}`,
 	moveUp: () => 'Nach oben',
 	moveDown: () => 'Nach unten',
+	moveLeft: () => 'Nach links',
+	moveRight: () => 'Nach rechts',
+	moveFirst: () => 'An den Anfang',
+	moveLast: () => 'Ans Ende',
 	placeOf: ({ place, count }) => `${place} von ${count}`,
 	arrangeCards: () => 'Anordnen',
 	arrangeDone: () => 'Fertig',
 	arrangeHint: () =>
-		'Ziehe eine Karte am Griff, um sie zu verschieben, oder an der Ecke für eine andere Größe.',
+		'Ziehe eine Karte am Griff, um sie zu verschieben, oder an der Ecke für eine andere Größe. Beide öffnen beim Drücken ein Menü.',
 	arrangeReset: () => 'Zurück zu den üblichen Karten',
-	moveCardHint: () => 'Ziehen oder die Pfeiltasten drücken',
+	moveCardHint: () => 'Ziehen, die Pfeiltasten benutzen oder drücken für ein Menü',
 	sizeOf: ({ name }) => `Größe von ${name}`,
 	sizeHint: () => 'Ziehen, um die Größe zu ändern, oder drücken für alle Größen',
 	cardSize: ({ columns, rows }) => `${columns} breit und ${rows} hoch`,

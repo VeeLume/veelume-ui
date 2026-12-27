@@ -78,6 +78,7 @@
 		key: (row) => key(row),
 		move: (row, to) => move?.(row, to),
 		element: () => table,
+		labels: () => kit.labels,
 		onplaced: (row, place, count) =>
 			(said = kit.labels.movedTo({ name: nameOf(row), place, count }))
 	});

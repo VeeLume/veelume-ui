@@ -37,6 +37,15 @@ export type Seed = {
 	extra?: Record<string, number>;
 };
 
+/** What a user may choose on top of the scheme (`Settings.Accessibility`). */
+export type Seen = {
+	/** Every text at least 7:1, and outlines that stand out. */
+	contrast?: 'normal' | 'more';
+	/** Blue for good and orange-red for bad stay apart for every kind of colour
+	 *  blindness. */
+	status?: 'green-red' | 'blue-orange';
+};
+
 /** A colour with a meaning of its own: a status, or one of the app's extras. */
 export type Hue = {
 	/** A fill or a mark: a chart series, a dot, a banner's stripe. */
@@ -95,6 +104,9 @@ export type Roles = {
 /** The kit's own status hues, the same in every app: good leans teal and bad
  *  vermilion, so the two part for colour-blind people too. */
 export const statusHues = { good: 165, warn: 75, bad: 28, info: 245 } as const;
+
+/** The other set. Blue is taken by good, so info is violet. */
+export const blueOrangeHues = { good: 245, warn: 75, bad: 40, info: 300 } as const;
 
 const WHITE: Rgb = [255, 255, 255];
 
@@ -295,8 +307,10 @@ const washCss = (w: Wash) => `rgb(${w.color.join(' ')} / ${w.alpha.toFixed(3)})`
 // ── Seed to roles ──────────────────────────────────────────────────────────
 
 /** Every colour of one scheme, derived from the seed. */
-export function roles(seed: Seed, scheme: Scheme): Roles {
+export function roles(seed: Seed, scheme: Scheme, seen: Seen = {}): Roles {
 	const dark = scheme === 'dark';
+	const more = seen.contrast === 'more';
+	const blue = seen.status === 'blue-orange';
 	const { hue: nh, chroma: nc } = seed.neutral;
 	const accentSeed = parseHex((dark && seed.accentDark) || seed.accent);
 	const accent = oklchOf(accentSeed);
@@ -307,7 +321,7 @@ export function roles(seed: Seed, scheme: Scheme): Roles {
 	const paper = (l: number, k: number) => tone(l, nc * k, paperHue);
 
 	const groundL = dark ? 0.185 : 0.955;
-	const [sunk, ground, layer, raised, overlay, hover, divider] = dark
+	const [sunk, ground, layer, raised, overlay, hover, quietDivider] = dark
 		? [
 				neutral(0.155, 1),
 				neutral(groundL, 1),
@@ -334,7 +348,7 @@ export function roles(seed: Seed, scheme: Scheme): Roles {
 
 	const step = (w: Wash, under: (s: Rgb) => Rgb) =>
 		Math.min(...surfaces.map((s) => ratio(over(w, s), under(s))));
-	const textL = dark ? 0.95 : 0.2;
+	const textL = dark ? (more ? 0.99 : 0.95) : more ? 0.12 : 0.2;
 	const ink = tone(textL, nc * 0.6, nh);
 	const control = wash(ink, dark ? 0.07 : 0.06, (w) => step(w, (s) => s) >= 1.12);
 	const controlHover = wash(
@@ -348,21 +362,31 @@ export function roles(seed: Seed, scheme: Scheme): Roles {
 	const labels = [...filled, ...surfaces.map((s) => over(controlHover, s))];
 
 	const text = solve(dark, textL, [nc * 0.6, nh], labels, 7);
-	const muted = solve(dark, dark ? 0.815 : 0.475, [nc * 1.2, nh], filled, 4.5);
+	const muted = solve(dark, dark ? 0.815 : 0.475, [nc * 1.2, nh], filled, more ? 9 : 4.5);
 	const faint = solve(
 		dark,
 		dark ? 0.58 : 0.64,
 		[nc * 1.2, nh],
 		// Light fields are white, so only dark ones are a wash over what is under them.
 		[...surfaces, ...(dark ? surfaces.map((s) => over(control, s)) : [])],
-		4.5
+		more ? 7 : 4.5
 	);
-	const border = solve(dark, dark ? 0.59 : 0.68, [nc * 1.2, nh], [ground, layer, raised], 3);
+	const border = solve(
+		dark,
+		dark ? 0.59 : 0.68,
+		[nc * 1.2, nh],
+		more ? surfaces : [ground, layer, raised],
+		more ? 4.5 : 3
+	);
+	const divider = more
+		? solve(dark, dark ? 0.32 : 0.87, [nc * 1.2, nh], surfaces, 3)
+		: quietDivider;
 
 	// The seed stays the fill while a label reads on it and it stands apart from
 	// the ground: a button is known by its label, so it needs no 3:1 edge.
 	const darkLabel = tone(0.2, Math.min(accent.c * 0.3, 0.04), accent.h);
-	const reads = (fill: Rgb) => Math.max(ratio(WHITE, fill), ratio(darkLabel, fill)) >= 4.5;
+	const label = more ? 7 : 4.5;
+	const reads = (fill: Rgb) => Math.max(ratio(WHITE, fill), ratio(darkLabel, fill)) >= label;
 	const apart = distance(labOf(accentSeed), [groundL, 0, 0]) >= 0.12;
 	const accentFill =
 		reads(accentSeed) && apart
@@ -370,39 +394,47 @@ export function roles(seed: Seed, scheme: Scheme): Roles {
 			: solve(dark, accent.l, [accent.c, accent.h], [ground, layer], 3, reads);
 	const onWhite = ratio(WHITE, accentFill);
 	const onAccent =
-		onWhite >= 4.5 && onWhite >= ratio(darkLabel, accentFill) * 0.8 ? WHITE : darkLabel;
+		onWhite >= label && onWhite >= ratio(darkLabel, accentFill) * 0.8 ? WHITE : darkLabel;
 	const link = solve(
 		dark,
 		dark ? Math.max(accent.l, 0.81) : Math.min(accent.l, 0.55),
 		[accent.c, accent.h],
 		rows,
-		4.5
+		more ? 7 : 4.5
 	);
 	const focus = solve(
 		dark,
 		dark ? Math.max(accent.l, 0.72) : accent.l,
 		[accent.c, accent.h],
 		[...surfaces, hover],
-		3
+		more ? 4.5 : 3
 	);
 
-	const hueRoles = (h: number, warn = false, design = dark ? 0.72 : 0.6): Hue => {
+	const hueRoles = (
+		h: number,
+		warn = false,
+		design = dark ? 0.72 : 0.6,
+		/** What a label on the solid colour has at least. */
+		target = 4.5
+	): Hue => {
 		const c = dark ? 0.13 : 0.15;
 		const label = tone(0.22, 0.03, h);
-		const labelReads = (fill: Rgb) => Math.max(ratio(WHITE, fill), ratio(label, fill)) >= 4.5;
+		const labelReads = (fill: Rgb) => Math.max(ratio(WHITE, fill), ratio(label, fill)) >= target;
 		// Warn stays a bright amber with a dark label in both schemes: an amber
 		// darkened for contrast reads brown.
 		const solid = warn
 			? tone(0.8, dark ? 0.15 : 0.16, h)
-			: solve(dark, design, [c, h], [ground, layer, raised], 3, labelReads);
+			: solve(dark, design, [c, h], [ground, layer, raised], more ? 4.5 : 3, labelReads);
 		const tint = tone(dark ? 0.31 : groundL - 0.03, dark ? 0.055 : 0.035, h);
 		return {
 			solid: toHex(solid),
 			onSolid: toHex(warn || ratio(label, solid) >= ratio(WHITE, solid) ? label : WHITE),
 			tint: toHex(tint),
-			text: toHex(solve(dark, dark ? 0.8 : 0.48, [c, h], [...surfaces, tint], 4.5))
+			text: toHex(solve(dark, dark ? 0.8 : 0.48, [c, h], [...surfaces, tint], more ? 7 : 4.5))
 		};
 	};
+
+	const status = blue ? blueOrangeHues : statusHues;
 
 	return {
 		sunk: toHex(sunk),
@@ -415,7 +447,7 @@ export function roles(seed: Seed, scheme: Scheme): Roles {
 		control: washCss(control),
 		controlHover: washCss(controlHover),
 		field: dark ? washCss(control) : toHex(WHITE),
-		fieldBorder: toHex(dark ? divider : border),
+		fieldBorder: toHex(dark && !more ? divider : border),
 		text: toHex(text),
 		muted: toHex(muted),
 		faint: toHex(faint),
@@ -425,11 +457,12 @@ export function roles(seed: Seed, scheme: Scheme): Roles {
 		onAccent: toHex(onAccent),
 		accentTint: toHex(accentTint),
 		link: toHex(link),
-		good: hueRoles(statusHues.good),
-		warn: hueRoles(statusHues.warn, true),
+		good: hueRoles(status.good, false, more && dark ? 0.86 : undefined),
+		warn: hueRoles(status.warn, true),
 		// Darker than good: to a red-green blind eye the two differ by lightness alone.
-		bad: hueRoles(statusHues.bad, false, dark ? 0.635 : 0.53),
-		info: hueRoles(statusHues.info),
+		// It is the ground of every count, so its label counts as text.
+		bad: hueRoles(status.bad, false, dark ? 0.635 : more ? 0.42 : 0.53, label),
+		info: hueRoles(status.info, false, blue ? (dark ? 0.6 : more ? 0.38 : 0.45) : undefined),
 		extra: Object.fromEntries(
 			Object.entries(seed.extra ?? {}).map(([name, hue]) => [name, hueRoles(hue)])
 		)
@@ -491,12 +524,44 @@ export type Ships = 'both' | Scheme;
  * so one page can show both; an app that ships one scheme has it on `:root`.
  */
 export function themeCss(seed: Seed, ships: Ships = 'both'): string {
-	const block = (selector: string, scheme: Scheme) => {
-		const lines = Object.entries(themeTokens(roles(seed, scheme))).map(
-			([name, value]) => `\t${name}: ${value};`
-		);
-		return `${selector} {\n\tcolor-scheme: ${scheme};\n\t--radius: 8px;\n${lines.join('\n')}\n}\n`;
+	const tokens = (scheme: Scheme, seen?: Seen) => themeTokens(roles(seed, scheme, seen));
+	const linesOf = (all: Record<string, string>) =>
+		Object.entries(all).map(([name, value]) => `\t${name}: ${value};`);
+	const block = (selector: string, scheme: Scheme) =>
+		`${selector} {\n\tcolor-scheme: ${scheme};\n\t--radius: 8px;\n${linesOf(tokens(scheme)).join('\n')}\n}\n`;
+
+	/** What a choice of the user changes, and nothing else. Later ones win, so both
+	 *  together come last. */
+	const chosen = (scheme: Scheme) => {
+		const usual = tokens(scheme);
+		return CHOICES.map(([attributes, seen]) => {
+			const root = `:root${attributes}`;
+			// `:not(.dark)`, or what dark leaves as it is would come from light.
+			const selector =
+				ships !== 'both'
+					? root
+					: scheme === 'dark'
+						? `.dark${attributes},\n${root} .dark`
+						: `${root}:not(.dark),\n.light${attributes},\n${root} .light`;
+			const changed = Object.entries(tokens(scheme, seen)).filter(
+				([name, value]) => usual[name] !== value
+			);
+			return `${selector} {\n${linesOf(Object.fromEntries(changed)).join('\n')}\n}\n`;
+		});
 	};
-	if (ships !== 'both') return block(':root', ships);
-	return `${block(':root,\n.light', 'light')}\n${block('.dark', 'dark')}`;
+	if (ships !== 'both') return [block(':root', ships), ...chosen(ships)].join('\n');
+	return [
+		block(':root,\n.light', 'light'),
+		block('.dark', 'dark'),
+		...chosen('light'),
+		...chosen('dark')
+	].join('\n');
 }
+
+const MORE = "[data-contrast='more']";
+const BLUE = "[data-status='blue-orange']";
+const CHOICES: readonly (readonly [string, Seen])[] = [
+	[MORE, { contrast: 'more' }],
+	[BLUE, { status: 'blue-orange' }],
+	[MORE + BLUE, { contrast: 'more', status: 'blue-orange' }]
+];

@@ -46,6 +46,7 @@
 	 * (`bind:arrangement`). The button for that is the app's, in the page's header.
 	 */
 	import { tick } from 'svelte';
+	import { access } from '../access/index.svelte.js';
 	import Button from '../actions/Button.svelte';
 	import PointMenu from '../actions/PointMenu.svelte';
 	import Card from '../card/Card.svelte';
@@ -314,6 +315,32 @@
 		);
 	}
 
+	/** The same without dragging: one place on, or to the start. */
+	function placesOf(key: string): Action[] {
+		const from = shown.findIndex((p) => p.key === key);
+		const to = (label: string, place: number): Action => ({
+			label,
+			disabled: place === from,
+			onclick: () => void settle(key, place)
+		});
+		const { labels } = kit;
+		return [
+			to(labels.moveLeft(), placeToward(cells, from, 'left')),
+			to(labels.moveRight(), placeToward(cells, from, 'right')),
+			to(labels.moveUp(), placeToward(cells, from, 'up')),
+			to(labels.moveDown(), placeToward(cells, from, 'down')),
+			to(labels.moveFirst(), 0)
+		];
+	}
+	async function settle(key: string, place: number) {
+		front = key;
+		put(moveCard(stored, key, place));
+		tellPlace(key);
+		await tick();
+		const slot = slotOf(key);
+		if (slot) scrollToElement(slot, { move: 'jump' });
+	}
+
 	async function press(e: KeyboardEvent, key: string, what: 'place' | 'size') {
 		const way = WAYS[e.key];
 		if (!way || held || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -367,7 +394,7 @@
 		const from = seen;
 		seen = null;
 		if (!grid || !from?.size) return;
-		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return motion.end();
+		if (access.still) return motion.end();
 		motion.rest();
 		const moving = slots().filter((s) => s.dataset.card !== heldKey);
 		const places = moving.map((s) => boxIn(grid!, s));
@@ -497,6 +524,7 @@
 									onpointerdown={(e) => drag(e, p.key)}
 									onkeydown={(e) => press(e, p.key, 'place')}
 									onblur={() => {}}
+									places={() => placesOf(p.key)}
 								/>
 								<Button
 									variant="ghost"

@@ -9,6 +9,7 @@
  * follow. At once is for a view that opens, and for keys that are held down. Whoever
  * asked for less motion always gets the second.
  */
+import { access } from '../access/index.svelte.js';
 
 export type ScrollHow = {
 	/** `nearest` moves as little as it takes, and not at all when it is in view. */
@@ -69,7 +70,7 @@ function nextFrame(run: () => void) {
 	setTimeout(once, 40);
 }
 
-const still = () => document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const still = () => document.hidden || access.still;
 
 /**
  * Moves a box to where `goal` says, which is asked again on the way: the rows of a long

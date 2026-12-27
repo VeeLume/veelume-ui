@@ -46,7 +46,7 @@
 >
 	<Case
 		title="Surfaces and the text on them"
-		note="Each row is one surface. The figure is the contrast: text needs 7, muted text and links 4.5, faint text 3 on the first few surfaces only."
+		note="Each row is one surface. The figure is the contrast: text needs 7, everything else 4.5, faint text only on the first five surfaces."
 		frame={false}
 	>
 		<div class="grid gap-3 md:grid-cols-2">

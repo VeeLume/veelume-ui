@@ -48,7 +48,7 @@
 </script>
 
 <div class="relative h-3 min-w-16 {klass}" role="img" aria-label={told} data-tip={told}>
-	<span class="absolute inset-x-0 top-1 h-1 rounded-sm bg-muted"></span>
+	<span data-track class="absolute inset-x-0 top-1 h-1 rounded-sm bg-muted"></span>
 	{#each scale.ticks ?? [] as t (t)}
 		<span class="absolute inset-y-0 w-px bg-border" style="left:{placeOn(scale, t) * 100}%"></span>
 	{/each}

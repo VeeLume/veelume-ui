@@ -119,3 +119,160 @@
 	--hue-fabric-tint: #352a48;
 	--hue-fabric-text: #caabff;
 }
+
+:root[data-contrast='more']:not(.dark),
+.light[data-contrast='more'],
+:root[data-contrast='more'] .light {
+	--foreground: #050607;
+	--card-foreground: #050607;
+	--popover-foreground: #050607;
+	--primary: #104cd3;
+	--primary-text: #003bc0;
+	--secondary: rgb(5 6 7 / 0.06);
+	--secondary-hover: rgb(5 6 7 / 0.1);
+	--secondary-foreground: #050607;
+	--muted-foreground: #2f3237;
+	--faint: #474b50;
+	--accent-foreground: #050607;
+	--border: #80848a;
+	--outline: #64676d;
+	--input: #64676d;
+	--ring: #1f5ce4;
+	--success: #007d59;
+	--success-foreground: #ffffff;
+	--success-text: #00563a;
+	--warning-text: #7c3600;
+	--destructive: #8d1b17;
+	--destructive-text: #8f1e19;
+	--info: #0071b7;
+	--info-text: #004d82;
+	--hue-glass: #007a7b;
+	--hue-glass-foreground: #ffffff;
+	--hue-glass-text: #005354;
+	--hue-wood: #b84b27;
+	--hue-wood-text: #8f2100;
+	--hue-fabric: #8159bc;
+	--hue-fabric-text: #5d3492;
+}
+
+:root[data-status='blue-orange']:not(.dark),
+.light[data-status='blue-orange'],
+:root[data-status='blue-orange'] .light {
+	--success: #007bc5;
+	--success-foreground: #ffffff;
+	--success-tint: #d4e9fd;
+	--success-text: #0062a2;
+	--destructive: #b0451a;
+	--destructive-tint: #fcdfd5;
+	--destructive-text: #9f3501;
+	--info: #643b9a;
+	--info-tint: #e9e1fb;
+	--info-text: #6c44a4;
+}
+
+:root[data-contrast='more'][data-status='blue-orange']:not(.dark),
+.light[data-contrast='more'][data-status='blue-orange'],
+:root[data-contrast='more'][data-status='blue-orange'] .light {
+	--foreground: #050607;
+	--card-foreground: #050607;
+	--popover-foreground: #050607;
+	--primary: #104cd3;
+	--primary-text: #003bc0;
+	--secondary: rgb(5 6 7 / 0.06);
+	--secondary-hover: rgb(5 6 7 / 0.1);
+	--secondary-foreground: #050607;
+	--muted-foreground: #2f3237;
+	--faint: #474b50;
+	--accent-foreground: #050607;
+	--border: #80848a;
+	--outline: #64676d;
+	--input: #64676d;
+	--ring: #1f5ce4;
+	--success: #0071b7;
+	--success-foreground: #ffffff;
+	--success-tint: #d4e9fd;
+	--success-text: #004d82;
+	--warning-text: #7c3600;
+	--destructive: #882600;
+	--destructive-tint: #fcdfd5;
+	--destructive-text: #892800;
+	--info: #502684;
+	--info-tint: #e9e1fb;
+	--info-text: #5d3492;
+	--hue-glass: #007a7b;
+	--hue-glass-foreground: #ffffff;
+	--hue-glass-text: #005354;
+	--hue-wood: #b84b27;
+	--hue-wood-text: #8f2100;
+	--hue-fabric: #8159bc;
+	--hue-fabric-text: #5d3492;
+}
+
+.dark[data-contrast='more'],
+:root[data-contrast='more'] .dark {
+	--foreground: #fafcff;
+	--card-foreground: #fafcff;
+	--popover-foreground: #fafcff;
+	--primary-text: #b0ccff;
+	--secondary: rgb(250 252 255 / 0.07);
+	--secondary-hover: rgb(250 252 255 / 0.11);
+	--secondary-foreground: #fafcff;
+	--muted-foreground: #e0e5eb;
+	--faint: #c5cacf;
+	--accent-foreground: #fafcff;
+	--border: #6e7378;
+	--outline: #8c9196;
+	--field: rgb(250 252 255 / 0.07);
+	--input: #8c9196;
+	--success: #73ecbc;
+	--destructive: #f0877a;
+	--destructive-text: #ffa396;
+	--hue-fabric-text: #ccaeff;
+}
+
+.dark[data-status='blue-orange'],
+:root[data-status='blue-orange'] .dark {
+	--success: #56acf0;
+	--success-foreground: #0e1c28;
+	--success-tint: #16334a;
+	--success-text: #7cc5ff;
+	--destructive: #cc6c4a;
+	--destructive-foreground: #271610;
+	--destructive-tint: #48261a;
+	--destructive-text: #ffa281;
+	--info: #9272c8;
+	--info-foreground: #1d1727;
+	--info-tint: #352a48;
+	--info-text: #caabff;
+}
+
+.dark[data-contrast='more'][data-status='blue-orange'],
+:root[data-contrast='more'][data-status='blue-orange'] .dark {
+	--foreground: #fafcff;
+	--card-foreground: #fafcff;
+	--popover-foreground: #fafcff;
+	--primary-text: #b0ccff;
+	--secondary: rgb(250 252 255 / 0.07);
+	--secondary-hover: rgb(250 252 255 / 0.11);
+	--secondary-foreground: #fafcff;
+	--muted-foreground: #e0e5eb;
+	--faint: #c5cacf;
+	--accent-foreground: #fafcff;
+	--border: #6e7378;
+	--outline: #8c9196;
+	--field: rgb(250 252 255 / 0.07);
+	--input: #8c9196;
+	--success: #a4d7ff;
+	--success-foreground: #0e1c28;
+	--success-tint: #16334a;
+	--success-text: #7cc5ff;
+	--destructive: #ed8b68;
+	--destructive-foreground: #271610;
+	--destructive-tint: #48261a;
+	--destructive-text: #ffa688;
+	--info: #9878cf;
+	--info-foreground: #1d1727;
+	--info-tint: #352a48;
+	--info-text: #ccaeff;
+	--hue-fabric-text: #ccaeff;
+}

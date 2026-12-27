@@ -10,11 +10,13 @@
 	 * gone, so this component ends them, also when the page closes.
 	 *
 	 * Nothing fades while the pointer or the keyboard is on the stack; after
-	 * that the time starts anew.
+	 * that the time starts anew. What can be undone stays longer than what is only
+	 * told, and nothing goes by itself for a user who chose so (`access.messages`).
 	 *
 	 * Mount once, in the root layout. `item` replaces a toast's rendering;
 	 * the stack, its policy and its timers stay the kit's.
 	 */
+	import { access } from '../access/index.svelte.js';
 	import Button from '../actions/Button.svelte';
 	import Icon from '../icon/Icon.svelte';
 	import { onMount } from 'svelte';
@@ -74,15 +76,22 @@
 
 	const remove = (id: string) => (active = active.filter((n) => n.id !== id));
 
+	function closeAll() {
+		active = [];
+		undoOffers.items.forEach((o) => o.close());
+	}
+
 	// ── time ────────────────────────────────────────────────────────────────
 	let pointed = $state(false);
 	let focused = $state(false);
 	const held = $derived(pointed || focused);
+	/** To read what was done, decide, and get there. */
+	const UNDO_MS = 15_000;
 
 	/** On a toast that goes by itself: closes it, unless the stack is held. */
-	const fades = (close: () => void) => () => {
-		if (held) return;
-		const timer = setTimeout(close, autoDismissMs);
+	const fades = (close: () => void, after: number) => () => {
+		if (held || access.messages === 'stay') return;
+		const timer = setTimeout(close, after);
 		return () => clearTimeout(timer);
 	};
 
@@ -104,7 +113,7 @@
 	});
 
 	const frame =
-		'flex gap-2 rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground shadow-lg';
+		'pointer-events-auto flex shrink-0 gap-2 rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground shadow-lg';
 </script>
 
 {#snippet close(onclick: () => void)}
@@ -124,8 +133,9 @@
 <div
 	data-region={count > 0 ? '' : undefined}
 	aria-live="polite"
-	class="fixed right-4 bottom-4 z-50 flex w-88 max-w-[calc(100vw-2rem)] flex-col gap-2
-		       max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] {klass}"
+	class="pointer-events-none fixed right-0 bottom-0 z-50 flex max-h-dvh w-96 max-w-full flex-col
+	       gap-2 overflow-y-auto overscroll-contain p-4
+		       max-md:pb-[calc(4.5rem+env(safe-area-inset-bottom))] {klass}"
 	onpointerenter={() => (pointed = true)}
 	onpointerleave={() => (pointed = false)}
 	onfocusin={(e) => {
@@ -135,8 +145,16 @@
 	}}
 	onfocusout={() => (focused = false)}
 >
+	{#if count > 2}
+		<div class="pointer-events-auto shrink-0 self-end rounded-md bg-popover shadow-md">
+			<Button variant="secondary" onclick={closeAll}>{kit.labels.closeAll()}</Button>
+		</div>
+	{/if}
 	{#each undoOffers.items as offer (offer.id)}
-		<div class="{frame} items-center" {@attach fades(offer.close)}>
+		<div
+			class="{frame} items-center"
+			{@attach fades(offer.close, Math.max(UNDO_MS, autoDismissMs))}
+		>
 			<Icon icon="success" weight="fill" class="text-success" />
 			<p class="min-w-0 flex-1 wrap-break-word">{offer.title}</p>
 			<Button variant="secondary" onclick={offer.undo}>{kit.labels.undo()}</Button>
@@ -145,13 +163,16 @@
 	{/each}
 	{#each active as n (n.id)}
 		{#if item}
-			<div {@attach isSticky(n.level) ? () => {} : fades(() => remove(n.id))}>
+			<div
+				class="pointer-events-auto"
+				{@attach isSticky(n.level) ? () => {} : fades(() => remove(n.id), autoDismissMs)}
+			>
 				{@render item({ notification: n, dismiss: () => remove(n.id) })}
 			</div>
 		{:else}
 			<div
 				class="{frame} items-start"
-				{@attach isSticky(n.level) ? () => {} : fades(() => remove(n.id))}
+				{@attach isSticky(n.level) ? () => {} : fades(() => remove(n.id), autoDismissMs)}
 			>
 				<Icon icon={notifIcon[n.level]} weight="fill" class="mt-1 {notifLevelClass[n.level]}" />
 				<div class="min-w-0 flex-1 py-0.5 wrap-break-word">

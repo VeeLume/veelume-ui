@@ -26,7 +26,8 @@ export const groups: readonly GalleryGroup[] = [
 			{ path: 'colour', label: 'Colour', parts: [] },
 			{ path: 'sizes', label: 'Sizes and type', parts: [] },
 			{ path: 'icons', label: 'Icons', parts: ['Icon'] },
-			{ path: 'values', label: 'Values and texts', parts: [] }
+			{ path: 'values', label: 'Values and texts', parts: [] },
+			{ path: 'accessibility', label: 'Accessibility', parts: ['Settings.Accessibility'] }
 		]
 	},
 	{

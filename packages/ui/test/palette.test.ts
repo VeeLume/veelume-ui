@@ -75,6 +75,67 @@ for (const [name, seed] of Object.entries(seeds)) {
 	}
 }
 
+const more = { contrast: 'more' } as const;
+const blue = { status: 'blue-orange' } as const;
+
+for (const [name, seed] of Object.entries(seeds)) {
+	for (const scheme of schemes) {
+		test(`${name}, ${scheme}: with more contrast every text has 7:1`, () => {
+			for (const seen of [more, { ...more, ...blue }]) {
+				const r = roles(seed, scheme, seen);
+				const surfaces = [r.sunk, r.ground, r.layer, r.raised, r.overlay];
+				const atLeast = (fg: string, bg: string, want: number, what: string) =>
+					assert.ok(contrast(fg, bg) >= want, `${what}: ${contrast(fg, bg).toFixed(2)} on ${bg}`);
+				for (const s of [...surfaces, r.hover, r.accentTint]) {
+					for (const [what, c] of Object.entries({ text: r.text, muted: r.muted, link: r.link }))
+						atLeast(c, s, 7, what);
+				}
+				for (const s of surfaces) {
+					atLeast(r.faint, washed(r.field, s), 7, 'placeholder');
+					atLeast(r.focus, s, 4.5, 'focus ring');
+					atLeast(r.border, s, 4.5, 'outline');
+					atLeast(r.divider, s, 3, 'divider');
+				}
+				atLeast(r.onAccent, r.accent, 7, 'label on the accent');
+				atLeast(r.bad.onSolid, r.bad.solid, 7, 'a count');
+				for (const hue of [r.good, r.warn, r.bad, r.info, ...Object.values(r.extra)]) {
+					for (const s of [...surfaces, hue.tint]) atLeast(hue.text, s, 7, 'status text');
+				}
+			}
+		});
+	}
+}
+
+test('good and bad stay apart with more contrast, and far apart in blue and orange', () => {
+	for (const scheme of schemes) {
+		for (const [seen, want] of [
+			[more, 8],
+			// Twice what is told apart at a glance.
+			[blue, 16],
+			[{ ...more, ...blue }, 16]
+		] as const) {
+			const r = roles(seeds.green, scheme, seen);
+			const apart = apartWhenBlind(r.good.solid, r.bad.solid);
+			assert.ok(apart >= want, `${scheme} ${JSON.stringify(seen)}: ${apart.toFixed(1)}`);
+		}
+		// And no other two of that set are one colour.
+		const { good, warn, bad, info } = roles(seeds.green, scheme, blue);
+		const all = [good, warn, bad, info].map((h) => h.solid);
+		all.forEach((a, i) =>
+			all.slice(i + 1).forEach((b) => assert.ok(apartWhenBlind(a, b) >= 8, `${a} and ${b}`))
+		);
+	}
+});
+
+test('the theme has what the user may choose, and dark keeps what it does not change', () => {
+	const css = themeCss(seeds.green);
+	assert.match(css, /:root\[data-contrast='more'\]:not\(\.dark\),/);
+	assert.match(css, /\.dark\[data-status='blue-orange'\],/);
+	const block = /\.dark\[data-status='blue-orange'\],[^{]*\{([^}]*)\}/.exec(css)![1];
+	assert.match(block, /--success:/);
+	assert.doesNotMatch(block, /--primary:|--warning:/);
+});
+
 for (const scheme of schemes) {
 	test(`${scheme}: good and bad stay apart for a red-green blind person`, () => {
 		const r = roles(seeds.green, scheme);

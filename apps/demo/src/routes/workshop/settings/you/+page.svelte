@@ -19,6 +19,7 @@
 		</Settings.Row>
 	</Settings.Section>
 	<Looks />
+	<Settings.Accessibility />
 	<Settings.Section>
 		<Settings.Row label="First start" hint="Asks the questions of the first start once more.">
 			<Button variant="secondary" onclick={() => (settingUp = true)}>Set up again</Button>

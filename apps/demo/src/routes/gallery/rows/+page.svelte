@@ -185,7 +185,7 @@
 
 	<Case
 		title="In an order of your own"
-		note="Take a row by its handle and drag it, or press the up and down arrows on the handle. Escape while dragging puts it back. The new order shows at once and is stored behind it."
+		note="Take a row by its handle and drag it, press the up and down arrows on the handle, or press the handle for a menu. Escape while dragging puts it back. The new order shows at once and is stored behind it."
 		frame={false}
 	>
 		<Card title="Steps" flush>

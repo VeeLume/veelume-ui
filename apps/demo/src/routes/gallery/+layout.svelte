@@ -10,7 +10,7 @@
 	 */
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
-	import { Segmented, Select, setKitContext } from '@veelume/ui';
+	import { access, Segmented, Select, setKitContext } from '@veelume/ui';
 	import { framed } from '$lib/gallery/framed';
 	import { groups } from '$lib/gallery/pages';
 	import { seeds, view, type Width } from '$lib/gallery/view.svelte';
@@ -41,7 +41,8 @@
 			view.region.value,
 			view.accent.value,
 			appearance.theme,
-			appearance.density
+			appearance.density,
+			...Object.values(access)
 		].join()
 	);
 

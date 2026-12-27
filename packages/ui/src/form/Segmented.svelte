@@ -45,7 +45,9 @@
 </script>
 
 <div
-	class="vk-control inline-flex h-(--control) w-fit items-stretch gap-0.5 rounded-md border border-border bg-sunk p-0.5 {klass}"
+	class="vk-control inline-flex {iconsOnly
+		? 'h-(--control)'
+		: 'min-h-(--control)'} w-fit max-w-full items-stretch gap-0.5 rounded-md border border-border bg-sunk p-0.5 {klass}"
 	role="group"
 	id={field?.id}
 	aria-label={label}
