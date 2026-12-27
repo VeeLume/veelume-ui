@@ -1,5 +1,11 @@
 <script lang="ts">
-	import { createKitContext, englishLabels, germanLabels, type KitContext } from '@veelume/ui';
+	import {
+		createKitContext,
+		englishLabels,
+		germanLabels,
+		type KitContext,
+		type LabelBag
+	} from '@veelume/ui';
 	import Case from '$lib/gallery/Case.svelte';
 	import Page from '$lib/gallery/Page.svelte';
 
@@ -35,7 +41,10 @@
 		['Missing', (k) => k.labels.notSet()]
 	];
 
-	const sample = {
+	/** The names of everything any text is given, so a new one is missed by the check
+	 *  and not by this page. */
+	type Given<F> = F extends (a: infer A) => string ? (unknown extends A ? never : keyof A) : never;
+	const sample: Record<Given<LabelBag[keyof LabelBag]>, string | number> = {
 		count: 3,
 		shown: 12,
 		total: 340,
@@ -43,7 +52,21 @@
 		title: 'Details',
 		when: '…',
 		items: 'A, B',
-		value: '14'
+		value: '14',
+		written: '3',
+		name: 'Oak table',
+		key: 'Home',
+		by: 'Shelf',
+		from: '1',
+		to: '9',
+		example: '31.12.2026',
+		place: 2,
+		columns: 2,
+		rows: 1,
+		multiple: 5,
+		kinds: 'PDF',
+		most: '10 MB',
+		group: 'image'
 	};
 	const texts = (Object.keys(englishLabels) as (keyof typeof englishLabels)[]).map((key) => {
 		const say = (set: typeof englishLabels) => {
