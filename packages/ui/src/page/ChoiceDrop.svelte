@@ -11,6 +11,7 @@
 	import type { Snippet } from 'svelte';
 	import { Popover } from 'bits-ui';
 	import { backCloses } from '../popup/back.svelte.js';
+	import { edges } from '../popup/edges.js';
 	import Choices from './Choices.svelte';
 	import type { Choice } from './types.js';
 
@@ -45,7 +46,7 @@
 				bind:ref={panel}
 				align="start"
 				sideOffset={4}
-				collisionPadding={8}
+				collisionPadding={edges()}
 				preventScroll
 				aria-label={label}
 				onOpenAutoFocus={(e) => {

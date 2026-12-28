@@ -11,6 +11,7 @@
 	import { getKitContext } from '../context/index.js';
 	import Icon from '../icon/Icon.svelte';
 	import { backCloses } from '../popup/back.svelte.js';
+	import { edges } from '../popup/edges.js';
 	import Guarded from './Guarded.svelte';
 	import MenuItems from './MenuItems.svelte';
 	import { bindShortcut } from '../keys/index.js';
@@ -74,7 +75,7 @@
 			       text-popover-foreground shadow-md outline-none"
 				align="end"
 				sideOffset={4}
-				collisionPadding={8}
+				collisionPadding={edges()}
 			>
 				<MenuItems {actions} onrun={(a) => guarded?.run(a)} />
 			</DropdownMenu.Content>

@@ -85,9 +85,9 @@
 				{@attach typed.watch}
 				class="vk-sheet fixed z-50 flex flex-col overflow-hidden border-border bg-popover
 				       text-popover-foreground shadow-lg outline-none {side
-					? 'vk-sheet-side max-sm:inset-x-0 max-sm:bottom-0 max-sm:h-[92svh] max-sm:rounded-t-lg max-sm:border-t sm:inset-y-0 sm:right-0 sm:w-[min(30rem,90vw)] sm:border-l'
-					: 'inset-x-0 bottom-0 mx-auto max-h-[80svh] max-w-xl rounded-t-lg border-t'} {klass}"
-				style="padding-bottom: env(safe-area-inset-bottom)"
+					? 'vk-sheet-side max-sm:inset-x-0 max-sm:bottom-0 max-sm:h-[min(92svh,100svh-var(--safe-top)-0.5rem)] max-sm:rounded-t-lg max-sm:border-t sm:inset-y-0 sm:pt-(--safe-top) sm:right-0 sm:w-[min(30rem,90vw)] sm:border-l'
+					: 'inset-x-0 bottom-0 mx-auto max-h-[min(80svh,100svh-var(--safe-top)-0.5rem)] max-w-xl rounded-t-lg border-t'} {klass}"
+				style="padding-bottom: var(--safe-bottom)"
 			>
 				{#if framed}
 					<Bar>

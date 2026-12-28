@@ -33,7 +33,7 @@
 <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
 	<!-- Status bar / notch inset (0 on desktop). Non-scrolling, so sticky
 	     headers below it can never slide under the system bar. -->
-	<div class="shrink-0 bg-background" style="height: env(safe-area-inset-top)"></div>
+	<div class="shrink-0 bg-background" style="height: var(--safe-top)"></div>
 
 	{#if banner}{@render banner()}{/if}
 

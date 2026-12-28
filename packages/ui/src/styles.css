@@ -94,6 +94,42 @@
 }
 
 /*
+ * What the system draws over the window: the status bar, the gesture handle. Nothing is
+ * read or tapped there. For what stands at the window's edge or in its middle; `edges()`
+ * in `popup/edges.ts` is the same for what opens from a control.
+ */
+/* Registered, so that a script reads the length and not the formula. */
+@property --safe-top {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 0px;
+}
+@property --safe-bottom {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 0px;
+}
+/* How round the display's corners are. CSS cannot ask, so an app that can sets it. */
+@property --corner {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 0px;
+}
+:root {
+	--safe-top: env(safe-area-inset-top, 0px);
+	--safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+/* A phone's display has round corners, and no inset covers them: with the gesture handle
+   switched off it is 0, and the corner hides the first letters down there. The room grows
+   with `--corner`, so that the bar's words stay outside the curve; the 12px are for a
+   phone that says nothing. */
+@media (pointer: coarse) {
+	:root {
+		--safe-bottom: max(env(safe-area-inset-bottom, 0px), 12px, var(--corner) * 0.8 - 20px);
+	}
+}
+
+/*
  * Sizes: a density is a whole set, and parts take their heights and insets from
  * it instead of having sizes of their own. `h-(--control)`, `px-(--pad)`.
  *
@@ -314,12 +350,12 @@
 	}
 	/* The middle of the window without a transform, see Dialog. */
 	.vk-dialog {
-		inset: 0;
+		inset: var(--safe-top) 0 var(--safe-bottom);
 		margin: auto;
 		height: fit-content;
 		/* Here, so that a dialog's own `max-w-…` wins. */
 		max-width: 28rem;
-		max-height: 80vh;
+		max-height: min(80vh, 100vh - var(--safe-top) - var(--safe-bottom) - 2rem);
 	}
 	.vk-field {
 		border: 1px solid var(--input);

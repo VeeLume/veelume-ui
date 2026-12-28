@@ -61,7 +61,7 @@
 		autocomplete="off"
 		aria-label={label ?? placeholder ?? kit.labels.search()}
 		placeholder={placeholder ?? kit.labels.search()}
-		class="h-full w-full min-w-0 flex-1 bg-transparent px-2 text-inherit outline-none
+		class="h-full w-full min-w-0 flex-1 bg-transparent px-2 text-inherit text-ellipsis outline-none
 		       [&::-webkit-search-cancel-button]:hidden"
 		{value}
 		oninput={(e) => onsearch(e.currentTarget.value)}

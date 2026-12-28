@@ -625,8 +625,15 @@ archetype E, with no collection to give a `Surface.Root`.
   a label is long for another reason than its verb, `short` is what a phone shows: "Save" for
   "Save 3 changes". German is the measure: "Rechnung erstellen", "Bestellungen",
   "Rechnungsnummer" stay whole at 360 px.
-- **A label in the bottom bar is never wider than its slot.** It gets smaller instead, up to
-  about 6 em ("Bestellungen"), also for enlarged text.
+- **A label in the bottom bar is never wider than its slot.** A long word takes room from the
+  short ones beside it (`shell/room.ts`). Only when all of them together do not fit do they get
+  smaller, also for enlarged text.
+- **⚑ The edge of the window is not the edge of what can be seen.** A status bar, a gesture
+  handle and round corners cover it, and a screenshot shows none of the corners. What stands at
+  an edge keeps `--safe-top` and `--safe-bottom`, never `env()` by itself: on a touch screen the
+  bottom one is at least 12 px, since a phone without the handle reports 0 and its corner then
+  hides the first letters. An app that can ask the device sets `--corner`, and larger corners get
+  more. What opens from a control passes `edges()`.
 - **On a phone the title is the way sideways.** A page's title opens a list of the
   section's other pages; a record's title opens one of the other records (the
   surface's rows that have an `href`, or `others`). A record with several views puts

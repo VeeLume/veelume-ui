@@ -135,7 +135,7 @@
 	aria-live="polite"
 	class="pointer-events-none fixed right-0 bottom-0 z-50 flex max-h-dvh w-96 max-w-full flex-col
 	       gap-2 overflow-y-auto overscroll-contain p-4
-		       max-md:pb-[calc(4.5rem+env(safe-area-inset-bottom))] {klass}"
+		       max-md:pb-[calc(4.5rem+var(--safe-bottom))] {klass}"
 	onpointerenter={() => (pointed = true)}
 	onpointerleave={() => (pointed = false)}
 	onfocusin={(e) => {

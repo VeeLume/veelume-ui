@@ -17,6 +17,7 @@
 	/** The bottom bar's look, whatever it switches: sections or a record's views. */
 	import Icon from '../icon/Icon.svelte';
 	import Bubble from './Bubble.svelte';
+	import { captions } from './room.js';
 
 	let {
 		slots,
@@ -24,15 +25,10 @@
 		class: klass = ''
 	}: { slots: readonly BarSlot[]; label: string; class?: string } = $props();
 
-	/**
-	 * A caption, but never wider than its slot: a long word ("Bestellungen", 5.8 em when
-	 * lit) has to fit a fifth of a phone, at any text size. A cut-off label says less
-	 * than a smaller one.
-	 */
-	const size = $derived(`min(var(--type-caption), ${(100 / slots.length / 6.2).toFixed(2)}vw)`);
+	const text = $derived(captions(slots.map((s) => s.label)));
 
 	const slotClass = (s: BarSlot) =>
-		'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 ' +
+		'flex flex-1 flex-col items-center justify-center gap-0.5 px-1 ' +
 		'transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset ' +
 		'focus-visible:ring-ring ' +
 		(s.active ? 'font-semibold text-foreground' : 'text-muted-foreground') +
@@ -53,16 +49,17 @@
 <!-- The inset padding keeps the bar clear of the gesture handle on Android. -->
 <nav
 	data-region
-	class="shrink-0 border-t border-border bg-layer {klass}"
-	style="padding-bottom: env(safe-area-inset-bottom)"
+	class="@container shrink-0 border-t border-border bg-layer {klass}"
+	style="padding-bottom: var(--safe-bottom)"
 	aria-label={label}
 >
-	<div class="flex h-15" style:font-size={size}>
-		{#each slots as s (s.key)}
+	<div class="flex h-15 px-1" style:font-size={text.size}>
+		{#each slots as s, i (s.key)}
 			{#if s.href && !s.disabled}
 				<a
 					href={s.href}
 					class={slotClass(s)}
+					style:min-width={text.room[i]}
 					aria-current={s.active ? 'page' : undefined}
 					onclick={s.onclick}>{@render body(s)}</a
 				>
@@ -70,6 +67,7 @@
 				<button
 					type="button"
 					class={slotClass(s)}
+					style:min-width={text.room[i]}
 					disabled={s.disabled}
 					aria-current={s.active ? 'true' : undefined}
 					onclick={s.onclick}>{@render body(s)}</button
