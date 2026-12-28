@@ -6,6 +6,7 @@
 	import { DropdownMenu } from 'bits-ui';
 	import { getKitContext } from '../context/index.js';
 	import Icon from '../icon/Icon.svelte';
+	import { backCloses } from '../popup/back.svelte.js';
 	import type { NavItem } from './types.js';
 
 	let {
@@ -24,6 +25,10 @@
 
 	// Gated for the reason `ActionMenu` gives: closed means gone.
 	let open = $state(false);
+	backCloses(
+		() => open,
+		() => (open = false)
+	);
 </script>
 
 <DropdownMenu.Root bind:open>

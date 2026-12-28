@@ -10,6 +10,7 @@
 	import { DropdownMenu } from 'bits-ui';
 	import { getKitContext } from '../context/index.js';
 	import Icon from '../icon/Icon.svelte';
+	import { backCloses } from '../popup/back.svelte.js';
 	import Guarded from './Guarded.svelte';
 	import MenuItems from './MenuItems.svelte';
 	import { bindShortcut } from '../keys/index.js';
@@ -48,6 +49,10 @@
 	 * open/close decision through the binding.
 	 */
 	let open = $state(false);
+	backCloses(
+		() => open,
+		() => (open = false)
+	);
 </script>
 
 <DropdownMenu.Root bind:open>

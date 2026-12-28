@@ -10,6 +10,7 @@
 	 */
 	import type { Snippet } from 'svelte';
 	import { Popover } from 'bits-ui';
+	import { backCloses } from '../popup/back.svelte.js';
 	import Choices from './Choices.svelte';
 	import type { Choice } from './types.js';
 
@@ -27,6 +28,10 @@
 	} = $props();
 
 	let open = $state(false);
+	backCloses(
+		() => open,
+		() => (open = false)
+	);
 	let panel = $state<HTMLElement | null>(null);
 </script>
 

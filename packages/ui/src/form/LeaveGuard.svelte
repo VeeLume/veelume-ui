@@ -18,6 +18,7 @@
 	import Spinner from '../actions/Spinner.svelte';
 	import { getKitContext } from '../context/index.js';
 	import Dialog from '../dialog/Dialog.svelte';
+	import { takesBack } from '../popup/back.js';
 	import type { Saveable } from './together.js';
 
 	let {
@@ -43,6 +44,8 @@
 
 	beforeNavigate((nav) => {
 		if (agreed || !form.dirty) return;
+		// It only closes a dialog or a list in front of the form.
+		if (takesBack(nav)) return;
 		// The window closes or another site opens: only the browser may ask there.
 		if (nav.willUnload) return nav.cancel();
 		const { to, from } = nav;

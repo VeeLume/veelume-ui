@@ -685,6 +685,10 @@ archetype E, with no collection to give a `Surface.Root`.
   shortcut. A tooltip that only repeats what can be read is not shown, so one may always be
   given. What somebody must read is no tooltip.
 - **Escape goes one step at a time**, and the focus returns to where it was.
+- **⚑ Back closes what is in front before it leaves the page**, as Android users expect. A
+  new part that opens over a page calls `backCloses` (`popup/back.svelte.ts`), and a form's
+  guard asks only when nothing is open. An app that goes back by itself, with
+  `history.back()`, closes its dialog first.
 
 ### L1/L2 — the keyboard
 

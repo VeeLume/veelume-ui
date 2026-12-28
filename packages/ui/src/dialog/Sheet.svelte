@@ -21,6 +21,7 @@
 	import { getKitContext } from '../context/index.js';
 	import Icon from '../icon/Icon.svelte';
 	import type { Scroller } from '../scroll/index.js';
+	import { backCloses } from '../popup/back.svelte.js';
 	import { createTyped } from './typed.js';
 
 	let {
@@ -34,7 +35,7 @@
 		children
 	}: {
 		open?: boolean;
-		/** Called on Escape and on a press beside it, which does nothing once
+		/** Called on Escape, on a phone's back, and on a press beside it, which does nothing once
 		 *  something was typed. With a form in it, ask through its `LeaveGuard`. */
 		onclose: () => void;
 		title: string;
@@ -52,6 +53,10 @@
 	const side = $derived(at === 'side');
 	const framed = $derived(side || !!actions);
 	let panel = $state<HTMLElement | null>(null);
+	backCloses(
+		() => open,
+		() => onclose()
+	);
 
 	/** With a keyboard on the desk the first field is ready to type in. A phone's
 	 *  own would come up and cover the panel, so there the panel has the focus. */

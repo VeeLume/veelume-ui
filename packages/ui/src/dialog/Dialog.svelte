@@ -38,6 +38,7 @@
 	import { getKitContext } from '../context/index.js';
 	import Icon from '../icon/Icon.svelte';
 	import type { Scroller } from '../scroll/index.js';
+	import { backCloses } from '../popup/back.svelte.js';
 	import { createTyped } from './typed.js';
 
 	let {
@@ -53,7 +54,7 @@
 		children
 	}: {
 		open?: boolean;
-		/** Called on Escape and on a press beside it, which does nothing once
+		/** Called on Escape, on a phone's back, and on a press beside it, which does nothing once
 		 *  something was typed. */
 		onclose: () => void;
 		/** Header line, wired as the accessible name. Omit to render your own. */
@@ -78,6 +79,7 @@
 	const close = () => {
 		if (!action?.busy) onclose();
 	};
+	backCloses(() => open, close);
 </script>
 
 <!--
