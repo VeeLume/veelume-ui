@@ -118,14 +118,22 @@
 :root {
 	--safe-top: env(safe-area-inset-top, 0px);
 	--safe-bottom: env(safe-area-inset-bottom, 0px);
+	--corner-room: 0px;
 }
 /* A phone's display has round corners, and no inset covers them: with the gesture handle
    switched off it is 0, and the corner hides the first letters down there. The room grows
-   with `--corner`, so that the bar's words stay outside the curve; the 12px are for a
-   phone that says nothing. */
+   with `--corner`; the least of it is for a phone that says nothing.
+
+   `--corner-room` is what the bottom bar needs beyond the inset for its words to stay
+   outside the curve. The bar puts it above and below: only below, its content would
+   hang too high. */
 @media (pointer: coarse) {
 	:root {
 		--safe-bottom: max(env(safe-area-inset-bottom, 0px), 12px, var(--corner) * 0.8 - 20px);
+		--corner-room: max(
+			0px,
+			max(6px, var(--corner) * 0.85 - 27px) - env(safe-area-inset-bottom, 0px)
+		);
 	}
 }
 
