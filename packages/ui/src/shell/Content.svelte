@@ -1,6 +1,6 @@
 <script lang="ts">
 	/**
-	 * The content column: safe-area inset, optional banner, the scroll
+	 * The content column: safe-area insets, optional banner, the scroll
 	 * container, and the bottom slot.
 	 *
 	 * Positions are named snippets because the column's internal order is fixed
@@ -13,6 +13,7 @@
 	 */
 	import type { Snippet } from 'svelte';
 	import type { Scroller } from '../scroll/index.js';
+	import { getShellContext } from './context.svelte.js';
 
 	let {
 		banner = undefined,
@@ -28,6 +29,8 @@
 		scroll?: Scroller;
 		children: Snippet;
 	} = $props();
+
+	const shell = getShellContext();
 </script>
 
 <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -42,4 +45,10 @@
 	</main>
 
 	{#if bottom}{@render bottom()}{/if}
+
+	<!-- The bottom bar covers the lower inset itself. Beside a rail nothing does, and a
+	     tablet has its taskbar there. -->
+	{#if !shell.showBottom}
+		<div class="shrink-0 bg-background" style="height: var(--safe-bottom)"></div>
+	{/if}
 </div>

@@ -75,6 +75,10 @@
 	});
 </script>
 
-<div class="flex overflow-hidden bg-background {klass}">
+<!-- Sideways, a phone has its camera or its navigation buttons at an end. -->
+<div
+	class="flex overflow-hidden bg-background pr-[env(safe-area-inset-right,0px)]
+	       pl-[env(safe-area-inset-left,0px)] {klass}"
+>
 	{@render children()}
 </div>

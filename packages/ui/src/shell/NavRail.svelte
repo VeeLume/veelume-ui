@@ -110,9 +110,12 @@
 	{/if}
 {/snippet}
 
+<!-- Its ground reaches the window's edges, its rows stay clear of what the system draws
+     there. -->
 <nav
 	data-region
-	class="flex shrink-0 flex-col border-r border-border bg-sunk pb-3 {showLabels
+	class="flex shrink-0 flex-col border-r border-border bg-sunk pt-(--safe-top)
+	       pb-[max(0.75rem,var(--safe-bottom))] {showLabels
 		? 'w-56 px-3'
 		: 'w-16 items-center px-2'} {klass}"
 	aria-label={kit.labels.sections()}

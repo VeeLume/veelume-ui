@@ -635,7 +635,9 @@ archetype E, with no collection to give a `Surface.Root`.
   bottom one is at least 12 px, since a phone without the handle reports 0 and its corner then
   hides the first letters. An app that can ask the device sets `--corner`, and larger corners get
   more. The bottom bar has `--corner-room` instead, above and below, so that its content stays in
-  the middle. What opens from a control passes `edges()`.
+  the middle. What opens from a control passes `edges()`. Check the wide layout too: on a tablet
+  the rail stands under the status bar, and the taskbar covers the lower edge of rail, content
+  and toasts.
 - **On a phone the title is the way sideways.** A page's title opens a list of the
   section's other pages; a record's title opens one of the other records (the
   surface's rows that have an `href`, or `others`). A record with several views puts
