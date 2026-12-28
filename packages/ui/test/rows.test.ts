@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { givesWay, mostFor } from '../src/actions/room.ts';
+import { givesWay, mostFor, widthOf } from '../src/actions/room.ts';
 import { englishLabels as labels } from '../src/context/labels.ts';
 import type { FieldSpec } from '../src/form/types.ts';
 import { written } from '../src/form/written.ts';
@@ -40,4 +40,8 @@ test('the main action keeps its words, and the others give way together', () => 
 	assert.equal(givesWay(100, 132, [], 40), false);
 	assert.equal(mostFor(196, 40), 148);
 	assert.equal(mostFor(30, 40), 0);
+	// The width before anything is drawn, with the insets that do not grow.
+	assert.equal(widthOf('Save', false, 1), 56);
+	assert.equal(widthOf('Save', true, 1), 82);
+	assert.equal(widthOf('Save', true, 2), 140);
 });

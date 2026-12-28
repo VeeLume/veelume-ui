@@ -159,15 +159,24 @@
 	const tail = $derived(record && actions ? Math.max(actionsWidth, forActions) : actionsWidth);
 	const beside = $derived(lead + viewsWidth + tail + 72 <= width);
 
-	/** On a phone the title keeps at least this, whatever stands beside it. */
-	const TITLE_LEAST = $derived(104 * breakpoints.scale);
+	/** On a phone the title keeps this beside the actions, for as long as they can fold. */
+	const TITLE_GOOD = $derived(104 * breakpoints.scale);
+	/** And this beside the words of the main action, which come before it. */
+	const TITLE_LEAST = $derived(56 * breakpoints.scale);
+	/** A record's name takes a second line on a phone before it is cut off: the page
+	 *  may not say it again. A page's title stays on one, its width places the views. */
+	const nameClass = $derived(
+		record && alone
+			? 'line-clamp-2 text-left leading-[1.15] wrap-break-word hyphens-auto'
+			: 'block truncate'
+	);
 	/** The inset at both ends and the gap before the actions. */
 	const EDGES = 40;
-	setActionRoom(() =>
-		width
-			? width - EDGES - TITLE_LEAST - (showBack ? BACK : 0) - (scope ? scopeWidth + 8 : 0)
-			: undefined
-	);
+	setActionRoom(() => {
+		if (!width) return undefined;
+		const free = width - EDGES - (showBack ? BACK : 0) - (scope ? scopeWidth + 8 : 0);
+		return { room: free - TITLE_GOOD, most: free - TITLE_LEAST };
+	});
 
 	// By hand: the text is an inline box, which a resize observer does not see.
 	let text = $state<HTMLElement | null>(null);
@@ -180,7 +189,10 @@
 {#if !hidden}
 	<div class="shrink-0 {klass}" bind:clientWidth={width} data-region>
 		<Bar line={!tabs || beside}>
-			<div class="flex items-center gap-2" style="flex: 1 1 0; min-width: {tabs ? lead : 0}px">
+			<div
+				class="flex items-center gap-2"
+				style="flex: 1 1 0; min-width: {tabs && beside ? lead : 0}px"
+			>
 				{#if showBack}
 					<button
 						type="button"
@@ -206,11 +218,11 @@
 							       rounded-sm px-2 transition-colors hover:bg-muted focus-visible:ring-2
 							       focus-visible:ring-ring focus-visible:outline-none"
 						>
-							<span class="truncate"><span bind:this={text}>{title}</span></span>
+							<span class={nameClass}><span bind:this={text}>{title}</span></span>
 							<Icon icon="expand" />
 						</ChoiceDrop>
 					{:else}
-						<span class="block truncate"><span bind:this={text}>{title}</span></span>
+						<span class={nameClass}><span bind:this={text}>{title}</span></span>
 					{/if}
 				</svelte:element>
 				{#if scope}

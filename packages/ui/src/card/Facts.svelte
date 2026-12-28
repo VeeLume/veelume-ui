@@ -20,7 +20,10 @@
 <div class="@container min-w-0 {klass}">
 	<dl class="grid gap-x-8 text-sm @2xl:grid-cols-2">
 		{#each facts as f (f.label)}
-			<div class="grid min-w-0 grid-cols-[minmax(6rem,2fr)_3fr] items-baseline gap-3 py-1">
+			<!-- The label's column holds a long German word, "Rechnungsnummer", in one piece. -->
+			<div
+				class="grid min-w-0 grid-cols-[minmax(min(8.5rem,50%),2fr)_3fr] items-baseline gap-3 py-1"
+			>
 				<dt class="wrap-break-word text-muted-foreground">{f.label}</dt>
 				<dd class="min-w-0 wrap-break-word tabular-nums">
 					{#if f.badge}

@@ -76,8 +76,10 @@
 	onclose={() => (next = null)}
 	title={kit.labels.unsavedChanges({ count: form.count })}
 >
-	<div class="flex flex-wrap justify-end gap-2 p-(--pad)">
-		<Button variant="ghost" class="mr-auto -ml-3" onclick={() => (next = null)}
+	<!-- Three answers do not fit a phone's row, so there they stand below each other,
+	     what most want on top. -->
+	<div class="flex justify-end gap-2 p-(--pad) max-sm:flex-col-reverse">
+		<Button variant="ghost" class="sm:mr-auto sm:-ml-3" onclick={() => (next = null)}
 			>{kit.labels.keepEditing()}</Button
 		>
 		<Button

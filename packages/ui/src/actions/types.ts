@@ -56,6 +56,9 @@ export type Action = ActionBase &
 
 type ActionBase = {
 	label: string;
+	/** The label where a phone's bar has little room: "Save" for "Save 3 changes".
+	 *  Only the main action shows it, since the others are icons there. */
+	short?: string;
 	icon?: ActionIcon;
 	/** Use one or the other: `href` renders an anchor, `onclick` a button. A question
 	 *  waits for the promise `onclick` returns, and shows why it failed. */

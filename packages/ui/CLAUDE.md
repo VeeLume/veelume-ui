@@ -620,7 +620,13 @@ archetype E, with no collection to give a `Surface.Root`.
   `PageHeader` always mean another view of THIS page or record, never another page of
   the section. They sit in the middle and take the row below when they do not fit.
 - **On a phone the main action keeps its words**, since a lone check mark does not say what it
-  does. The others shrink to icons, and go behind More where the title would have no room.
+  does. The others shrink to icons, and go behind More where the title would have no room. Next
+  the main action drops its icon, then the title gives way, a record's onto a second line. Where
+  a label is long for another reason than its verb, `short` is what a phone shows: "Save" for
+  "Save 3 changes". German is the measure: "Rechnung erstellen", "Bestellungen",
+  "Rechnungsnummer" stay whole at 360 px.
+- **A label in the bottom bar is never wider than its slot.** It gets smaller instead, up to
+  about 6 em ("Bestellungen"), also for enlarged text.
 - **On a phone the title is the way sideways.** A page's title opens a list of the
   section's other pages; a record's title opens one of the other records (the
   surface's rows that have an `href`, or `others`). A record with several views puts
