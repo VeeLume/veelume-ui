@@ -718,7 +718,10 @@ archetype E, with no collection to give a `Surface.Root`.
 - **An app declares its shortcuts in one file, imported by the root layout**, so that the
   settings list them all. An action carries its `shortcut`; the part that shows it answers the
   key while it is on screen and shows it. `bindShortcut` is for what is no action,
-  and `{@attach pageSearch}` gives Ctrl+Shift+F to a search field that is not over a `Surface.List`.
+  and `{@attach pageSearch}` gives the search key to a field that is not over a `Surface.List`.
+- **⚑ The search key is Ctrl+Shift+F in a browser and Ctrl+F in a window of the app's own**,
+  which the app says (`setKitContext({ ownWindow })`), never the kit. Read `kitKeys.search`, do
+  not write the keys out. On a page without a search field it opens the palette.
 - **⚑ A shortcut that cannot be is refused where it is declared**: what the browser has, a
   letter alone, Ctrl+Alt (it writes signs), and what is taken in the same place. While a dialog
   is open the page behind it answers nothing.

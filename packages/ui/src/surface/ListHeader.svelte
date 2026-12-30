@@ -41,7 +41,7 @@
 	import { getSurfaceContext } from './context.js';
 	import { isReady, type Action } from '../actions/types.js';
 	import Guarded from '../actions/Guarded.svelte';
-	import { ariaKeys, bindShortcut, kitKeys } from '../keys/index.js';
+	import { ariaKeys, kitKeys, pageSearch } from '../keys/index.js';
 	import { offerActions } from '../palette/offers.js';
 
 	let {
@@ -74,11 +74,6 @@
 	let guarded = $state<Guarded>();
 	onMount(() => {
 		const ends = [
-			bindShortcut(
-				kitKeys.search,
-				() => field?.focus(),
-				() => field
-			),
 			offerActions({
 				actions: () => (action && isReady(action) ? [action] : []),
 				run: (a) => guarded?.run(a),
@@ -87,6 +82,8 @@
 		];
 		return () => ends.forEach((end) => end());
 	});
+	// It comes and goes with the width and the filters.
+	$effect(() => (field ? pageSearch(field) : undefined));
 	/** From the field down into the rows. */
 	function down(e: KeyboardEvent) {
 		if (e.key !== 'ArrowDown') return;
