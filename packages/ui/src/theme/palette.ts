@@ -321,15 +321,17 @@ export function roles(seed: Seed, scheme: Scheme, seen: Seen = {}): Roles {
 	const paper = (l: number, k: number) => tone(l, nc * k, paperHue);
 
 	const groundL = dark ? 0.185 : 0.955;
+	// Dark: small steps, and a surface takes on more of the app's tint as it rises.
+	// Larger steps in plain grey read as brighter and flatter, not as higher.
 	const [sunk, ground, layer, raised, overlay, hover, quietDivider] = dark
 		? [
-				neutral(0.155, 1),
+				neutral(0.165, 1),
 				neutral(groundL, 1),
-				neutral(0.215, 1.1),
-				neutral(0.25, 1.2),
-				neutral(0.285, 1.3),
-				neutral(0.3, 1.2),
-				neutral(0.32, 1.1)
+				neutral(0.205, 1.2),
+				neutral(0.225, 1.5),
+				neutral(0.25, 1.6),
+				neutral(0.265, 1.6),
+				neutral(0.295, 1.6)
 			]
 		: [
 				paper(0.925, 0.8),
@@ -343,7 +345,7 @@ export function roles(seed: Seed, scheme: Scheme, seen: Seen = {}): Roles {
 	const surfaces = [sunk, ground, layer, raised, overlay];
 	// Above the hover in dark, so what is selected stands out on a card too.
 	const accentTint = dark
-		? tone(0.35, Math.min(accent.c * 0.5, 0.09), accent.h)
+		? tone(0.3, Math.min(accent.c * 0.35, 0.06), accent.h)
 		: tone(groundL - 0.03, Math.min(accent.c * 0.35, 0.06), accent.h);
 
 	const step = (w: Wash, under: (s: Rgb) => Rgb) =>
@@ -362,7 +364,8 @@ export function roles(seed: Seed, scheme: Scheme, seen: Seen = {}): Roles {
 	const labels = [...filled, ...surfaces.map((s) => over(controlHover, s))];
 
 	const text = solve(dark, textL, [nc * 0.6, nh], labels, 7);
-	const muted = solve(dark, dark ? 0.815 : 0.475, [nc * 1.2, nh], filled, more ? 9 : 4.5);
+	// Well under body text in dark, or everything on a page asks for attention.
+	const muted = solve(dark, dark ? 0.75 : 0.475, [nc * 1.2, nh], filled, more ? 9 : 4.5);
 	const faint = solve(
 		dark,
 		dark ? 0.58 : 0.64,
@@ -417,7 +420,7 @@ export function roles(seed: Seed, scheme: Scheme, seen: Seen = {}): Roles {
 		/** What a label on the solid colour has at least. */
 		target = 4.5
 	): Hue => {
-		const c = dark ? 0.13 : 0.15;
+		const c = dark ? 0.105 : 0.15;
 		const label = tone(0.22, 0.03, h);
 		const labelReads = (fill: Rgb) => Math.max(ratio(WHITE, fill), ratio(label, fill)) >= target;
 		// Warn stays a bright amber with a dark label in both schemes: an amber
