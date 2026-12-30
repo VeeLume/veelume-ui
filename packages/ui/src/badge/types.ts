@@ -21,13 +21,15 @@ export type StatusStyle = { label: () => string; tone: Tone; dot?: boolean };
 
 export type StatusMap<S extends string = string> = Partial<Record<S, StatusStyle>>;
 
-/** 20px high, the one pill in the kit: a pill always means a status. */
-const PILL =
-	'inline-flex h-5 shrink-0 items-center rounded-full px-2 text-xs font-medium whitespace-nowrap';
+/** The one pill in the kit: it always means a status. */
+const PILL = 'inline-flex shrink-0 items-center rounded-full text-xs whitespace-nowrap';
 
-/** The dot is drawn by the class alone, so a list's row stays one element. */
+const FILLED = 'h-5 px-2 font-medium';
+
+/** Higher than a filled one, since its outline and the dot take room. The dot is drawn
+ *  by the class alone, so a list's row stays one element. */
 const DOT =
-	'gap-1.5 border border-border bg-sunk before:size-1.5 before:shrink-0 before:rounded-full before:bg-(--dot)';
+	'h-6 gap-1.5 border border-border bg-sunk px-2.5 before:size-2 before:shrink-0 before:rounded-full before:bg-(--dot)';
 
 /** Only what wants something done is written in its colour as well. */
 const DOT_TEXT: Partial<Record<Tone, string>> = {
@@ -39,7 +41,7 @@ const DOT_TEXT: Partial<Record<Tone, string>> = {
 export function badgeLook({ tone, dot }: Pick<Badge, 'tone' | 'dot'>): Look {
 	if (!dot) {
 		const tint = tintOf(tone);
-		return { class: `${PILL} ${tint.class}`, style: tint.style };
+		return { class: `${PILL} ${FILLED} ${tint.class}`, style: tint.style };
 	}
 	return {
 		class: `${PILL} ${DOT} ${DOT_TEXT[tone] ?? 'text-muted-foreground'}`,
