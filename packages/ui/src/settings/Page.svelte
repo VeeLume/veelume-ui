@@ -53,9 +53,9 @@
 <div class="flex h-full flex-col">
 	<PageHeader {title} onback={back} {others} {actions} />
 	<div class="min-h-0 flex-1 overflow-auto" {@attach scroll?.connect}>
-		<!-- As wide as a form is, so that rows and fields end on one line, and under the
-		     title, not in the middle. -->
-		<div class="w-full p-(--pad) {wide ? '' : 'max-w-[calc(35rem+2*var(--pad))]'}">
+		<!-- As wide as a form is, so that rows and fields end on one line, and in the middle
+		     of the room there is. -->
+		<div class="mx-auto w-full p-(--pad) {wide ? '' : 'max-w-[calc(35rem+2*var(--pad))]'}">
 			{@render children()}
 		</div>
 	</div>
