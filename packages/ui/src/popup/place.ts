@@ -12,12 +12,10 @@ import {
 	size,
 	type ReferenceElement
 } from '@floating-ui/dom';
+import { edges } from './edges.js';
 
 export type Side = 'top' | 'bottom' | 'left' | 'right';
 export type Align = 'start' | 'center' | 'end';
-
-/** To the edge of the window. */
-const EDGE = 8;
 
 /** Returns what ends it. */
 export function place(
@@ -31,17 +29,18 @@ export function place(
 	}: { side?: Side; align?: Align; gap?: number; onplaced?: () => void } = {}
 ): () => void {
 	return autoUpdate(anchor, panel, () => {
+		const padding = edges();
 		void computePosition(anchor, panel, {
 			placement: align === 'center' ? side : `${side}-${align}`,
 			strategy: 'fixed',
 			middleware: [
 				offset(gap),
-				flip({ padding: EDGE }),
+				flip({ padding }),
 				// Only where neither edge has room, as on a phone.
-				shift({ padding: EDGE }),
+				shift({ padding }),
 				// After flip, so the cap is the room on the side it landed on.
 				size({
-					padding: EDGE,
+					padding,
 					apply: ({ availableHeight }) => {
 						panel.style.maxHeight = `${Math.max(0, Math.floor(availableHeight))}px`;
 					}

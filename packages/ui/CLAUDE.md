@@ -544,6 +544,9 @@ archetype E, with no collection to give a `Surface.Root`.
   8, 12, 16, 24, 32 or 48.
 - **Corners go by what they round:** `rounded-sm` controls, `rounded-md` fields and menus,
   `rounded-lg` cards and dialogs. **Only a status badge is a pill.**
+- **A badge with a dot says how something stands now, a filled one what kind it is.** "Up to
+  date", "Running" and "Paused" take `dot` in their status map; "Reply" and "Video" do not.
+  `badgeLook` is the one source for both.
 - **An app gives a neutral and one accent; the kit derives every other colour** and solves its
   contrast (`theme/palette.ts`, tested). `veelume-theme` writes the app's `theme.css`; nobody
   edits the numbers in it. Status colours are the kit's and the same in every app. A colour only
@@ -555,8 +558,8 @@ archetype E, with no collection to give a `Surface.Root`.
 - **The accent's tint (`bg-accent`) means selected or on, and nothing else**, but for the one
   `LeadCard` a page may have. Hover is `bg-muted`.
 - **Every card looks the same, and none sits in another.** Raised, a thin outline, no shadow.
-  What matters more stands out by its size: several `Figure`s share one card instead of having
-  a box each.
+  What matters more stands out by its size: several `Figure`s share one strip (`Figures`, a field
+  for each) instead of having a card each.
 - **A colour never says it alone.** A figure's note says in words whether it is good news, and
   every part of a `StackedBar` is named and counted. Good and bad differ in lightness, tested for
   red-green blindness. An app's own hues share one, so two can look the same: `veelume-theme`
@@ -620,7 +623,24 @@ archetype E, with no collection to give a `Surface.Root`.
   `PageHeader` always mean another view of THIS page or record, never another page of
   the section. They sit in the middle and take the row below when they do not fit.
 - **On a phone the main action keeps its words**, since a lone check mark does not say what it
-  does. The others shrink to icons, and go behind More where the title would have no room.
+  does. The others shrink to icons, and go behind More where the title would have no room. Next
+  the main action drops its icon, then the title gives way, a record's onto a second line. Where
+  a label is long for another reason than its verb, `short` is what a phone shows: "Save" for
+  "Save 3 changes". German is the measure: "Rechnung erstellen", "Bestellungen",
+  "Rechnungsnummer" stay whole at 360 px.
+- **A label in the bottom bar is never wider than its slot.** All of them get smaller until the
+  longest fits (`shell/room.ts`), also for enlarged text. The slots stay equally wide: room taken
+  from the neighbours moves the icons apart unevenly and the hero out of the middle. A long word
+  goes in a slot between others, not at an end, where a display has its round corner.
+- **⚑ The edge of the window is not the edge of what can be seen.** A status bar, a gesture
+  handle and round corners cover it, and a screenshot shows none of the corners. What stands at
+  an edge keeps `--safe-top` and `--safe-bottom`, never `env()` by itself: on a touch screen the
+  bottom one is at least 12 px, since a phone without the handle reports 0 and its corner then
+  hides the first letters. An app that can ask the device sets `--corner`, and larger corners get
+  more. The bottom bar has `--corner-room` instead, above and below, so that its content stays in
+  the middle. What opens from a control passes `edges()`. Check the wide layout too: on a tablet
+  the rail stands under the status bar, and the taskbar covers the lower edge of rail, content
+  and toasts.
 - **On a phone the title is the way sideways.** A page's title opens a list of the
   section's other pages; a record's title opens one of the other records (the
   surface's rows that have an `href`, or `others`). A record with several views puts
@@ -679,6 +699,10 @@ archetype E, with no collection to give a `Surface.Root`.
   shortcut. A tooltip that only repeats what can be read is not shown, so one may always be
   given. What somebody must read is no tooltip.
 - **Escape goes one step at a time**, and the focus returns to where it was.
+- **⚑ Back closes what is in front before it leaves the page**, as Android users expect. A
+  new part that opens over a page calls `backCloses` (`popup/back.svelte.ts`), and a form's
+  guard asks only when nothing is open. An app that goes back by itself, with
+  `history.back()`, closes its dialog first.
 
 ### L1/L2 — the keyboard
 
@@ -693,7 +717,11 @@ archetype E, with no collection to give a `Surface.Root`.
   still work.
 - **An app declares its shortcuts in one file, imported by the root layout**, so that the
   settings list them all. An action carries its `shortcut`; the part that shows it answers the
-  key while it is on screen and shows it. `bindShortcut` is for what is no action.
+  key while it is on screen and shows it. `bindShortcut` is for what is no action,
+  and `{@attach pageSearch}` gives the search key to a field that is not over a `Surface.List`.
+- **⚑ The search key is Ctrl+Shift+F in a browser and Ctrl+F in a window of the app's own**,
+  which the app says (`setKitContext({ ownWindow })`), never the kit. Read `kitKeys.search`, do
+  not write the keys out. On a page without a search field it opens the palette.
 - **⚑ A shortcut that cannot be is refused where it is declared**: what the browser has, a
   letter alone, Ctrl+Alt (it writes signs), and what is taken in the same place. While a dialog
   is open the page behind it answers nothing.

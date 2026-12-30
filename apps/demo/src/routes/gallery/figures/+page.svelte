@@ -10,10 +10,10 @@
 
 <Page
 	title="Figures"
-	intro="A number that matters, with what it counts above it and what to make of it below. It stands out by its size, so several share one card instead of having a box each."
+	intro="A number that matters, with what it counts above it and what to make of it below. It stands out by its size, so several share one strip instead of having a card each."
 >
 	<Case
-		title="Three in a card"
+		title="Three in a strip"
 		note="What to make of a number is said in words, never by a colour or an arrow alone."
 		frame={false}
 	>

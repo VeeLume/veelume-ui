@@ -17,6 +17,7 @@
 	/** The bottom bar's look, whatever it switches: sections or a record's views. */
 	import Icon from '../icon/Icon.svelte';
 	import Bubble from './Bubble.svelte';
+	import { captionSize } from './room.js';
 
 	let {
 		slots,
@@ -24,8 +25,10 @@
 		class: klass = ''
 	}: { slots: readonly BarSlot[]; label: string; class?: string } = $props();
 
+	const size = $derived(captionSize(slots.map((s) => s.label)));
+
 	const slotClass = (s: BarSlot) =>
-		'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-xs ' +
+		'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 ' +
 		'transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset ' +
 		'focus-visible:ring-ring ' +
 		(s.active ? 'font-semibold text-foreground' : 'text-muted-foreground') +
@@ -34,7 +37,8 @@
 
 {#snippet body(s: BarSlot)}
 	{#if s.icon}
-		<span class="relative">
+		<!-- A grid, or an app's own icon stands on a line of text and sits lower. -->
+		<span class="relative grid">
 			<Icon icon={s.icon} size={24} weight={s.active ? 'fill' : 'regular'} />
 			{#if s.badge}<Bubble count={s.badge} class="absolute -top-1 left-3.5" />{/if}
 		</span>
@@ -42,14 +46,15 @@
 	<span class="max-w-full truncate">{s.label}</span>
 {/snippet}
 
-<!-- The inset padding keeps the bar clear of the gesture handle on Android. -->
+<!-- The inset keeps the bar clear of the gesture handle on Android, `--corner-room` its
+     words out of the display's round corners. -->
 <nav
 	data-region
-	class="shrink-0 border-t border-border bg-layer {klass}"
+	class="@container shrink-0 border-t border-border bg-layer {klass}"
 	style="padding-bottom: env(safe-area-inset-bottom)"
 	aria-label={label}
 >
-	<div class="flex h-15">
+	<div class="flex h-[calc(3.75rem+2*var(--corner-room))]" style:font-size={size}>
 		{#each slots as s (s.key)}
 			{#if s.href && !s.disabled}
 				<a

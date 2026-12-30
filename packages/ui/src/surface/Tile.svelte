@@ -1,10 +1,9 @@
 <script lang="ts" generics="R extends Row">
 	/** A row as a tile: its picture, and the words of the list form under it. Internal. */
 	import type { Snippet } from 'svelte';
-	import { statusBadgeClass } from '../badge/types.js';
+	import { badgeLook } from '../badge/types.js';
 	import Icon from '../icon/Icon.svelte';
 	import FailedRow from '../state/FailedRow.svelte';
-	import { tintOf } from '../theme/tones.js';
 	import type { Row } from './types.js';
 
 	let {
@@ -66,8 +65,8 @@
 						typeof row.badge === 'string'
 							? { label: row.badge, tone: 'neutral' as const }
 							: row.badge}
-					{@const look = tintOf(b.tone)}
-					<span class="{statusBadgeClass} {look.class}" style={look.style}>{b.label}</span>
+					{@const look = badgeLook(b)}
+					<span class={look.class} style={look.style}>{b.label}</span>
 				{/if}
 				{#if row.trailing}
 					<span class="ml-auto truncate text-xs text-muted-foreground tabular-nums"

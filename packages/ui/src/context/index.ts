@@ -39,6 +39,13 @@ export type KitContextInput = {
 	/** What the app words differently. Everything else is the kit's own text in
 	 *  the message locale. */
 	labels?: Partial<LabelBag>;
+	/**
+	 * The page runs in a window of the app's own, as with Tauri or Electron. Then
+	 * Ctrl+F goes to the page's search field. In a browser it stays the browser's,
+	 * and the key is Ctrl+Shift+F. An app that runs in both asks where it is:
+	 * `ownWindow: isTauri()`.
+	 */
+	ownWindow?: boolean;
 };
 
 export type KitContext = {
@@ -110,7 +117,7 @@ export function createKitContext(input: KitContextInput = {}): KitContext {
  */
 export function setKitContext(input: KitContextInput = {}): KitContext {
 	forgetSelection();
-	installKeys();
+	installKeys(input);
 	const ctx = createKitContext(input);
 	// Loaded late: the tooltips are a component, which this file is not.
 	onMount(() => {

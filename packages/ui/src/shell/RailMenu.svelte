@@ -6,6 +6,8 @@
 	import { DropdownMenu } from 'bits-ui';
 	import { getKitContext } from '../context/index.js';
 	import Icon from '../icon/Icon.svelte';
+	import Amount from './Amount.svelte';
+	import { backCloses } from '../popup/back.svelte.js';
 	import type { NavItem } from './types.js';
 
 	let {
@@ -24,11 +26,15 @@
 
 	// Gated for the reason `ActionMenu` gives: closed means gone.
 	let open = $state(false);
+	backCloses(
+		() => open,
+		() => (open = false)
+	);
 </script>
 
 <DropdownMenu.Root bind:open>
 	<DropdownMenu.Trigger
-		class="flex size-(--control) shrink-0 items-center justify-center rounded-sm transition-colors
+		class="relative flex size-(--control) shrink-0 items-center justify-center rounded-sm transition-colors
 		       focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none {active
 			? 'bg-accent text-accent-foreground'
 			: 'text-muted-foreground hover:bg-muted'}"
@@ -38,6 +44,7 @@
 		{#if section.icon}
 			<Icon icon={section.icon} size="control" weight={active ? 'fill' : 'regular'} />
 		{/if}
+		<Amount item={section} corner />
 	</DropdownMenu.Trigger>
 
 	{#if open}

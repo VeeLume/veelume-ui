@@ -12,6 +12,9 @@
 	 * badge's tint, so a status here and a status in a list read the same)
 	 * instead of the accent's.
 	 *
+	 * The track is an outline without a ground of its own: a dark one is the first
+	 * thing seen on a page or a card, before what is chosen in it.
+	 *
 	 * An `icon` stands before its label. `iconsOnly` drops the words where the icons
 	 * are known, as for a list and a table: the label is then the tooltip.
 	 */
@@ -47,7 +50,7 @@
 <div
 	class="vk-control inline-flex {iconsOnly
 		? 'h-(--control)'
-		: 'min-h-(--control)'} w-fit max-w-full items-stretch gap-0.5 rounded-md border border-border bg-sunk p-0.5 {klass}"
+		: 'min-h-(--control)'} w-fit max-w-full items-stretch gap-0.5 rounded-md border border-border p-0.5 {klass}"
 	role="group"
 	id={field?.id}
 	aria-label={label ?? field?.label}

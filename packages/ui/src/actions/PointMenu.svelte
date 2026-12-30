@@ -6,6 +6,8 @@
 	import { DropdownMenu } from 'bits-ui';
 	import Sheet from '../dialog/Sheet.svelte';
 	import Icon from '../icon/Icon.svelte';
+	import { backCloses } from '../popup/back.svelte.js';
+	import { edges } from '../popup/edges.js';
 	import { breakpoints } from '../theme/breakpoints.svelte.js';
 	import Guarded from './Guarded.svelte';
 	import MenuItems from './MenuItems.svelte';
@@ -36,6 +38,9 @@
 			from.focus({ preventScroll: true });
 		}
 	}
+
+	// As a sheet it answers by itself.
+	backCloses(() => !!shown && !breakpoints.isCompact, close);
 
 	const anchor = $derived(
 		shown && { getBoundingClientRect: () => new DOMRect(shown?.at.x, shown?.at.y, 0, 0) }
@@ -75,7 +80,7 @@
 				side="bottom"
 				align="start"
 				sideOffset={2}
-				collisionPadding={8}
+				collisionPadding={edges()}
 				aria-label={shown.title}
 				class="z-50 min-w-52 rounded-md border border-border bg-popover p-1
 				       text-popover-foreground shadow-md outline-none"

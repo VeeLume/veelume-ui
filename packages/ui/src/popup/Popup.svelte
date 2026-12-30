@@ -10,7 +10,7 @@
 	 *     closes does NOT also activate what it landed on). Not with `through`: what
 	 *     a field offers while one types is no mode, and pressing Save means Save
 	 *   - Escape closes this and nothing around it: not the dialog it stands in,
-	 *     not the panel that holds the trigger
+	 *     not the panel that holds the trigger. A phone's back does the same
 	 *   - focus returns to the trigger when it was in the panel and closing
 	 *     dropped it on <body>. Never when the trigger itself was left: a field
 	 *     that closes its list on leaving would be entered again, and Tab could
@@ -34,6 +34,7 @@
 	 */
 	import type { Snippet } from 'svelte';
 	import type { Scroller } from '../scroll/index.js';
+	import { backCloses } from './back.svelte.js';
 	import { place, type Align, type Side } from './place.js';
 
 	let {
@@ -66,6 +67,10 @@
 	} = $props();
 
 	let panel = $state<HTMLElement | null>(null);
+	backCloses(
+		() => open,
+		() => onclose()
+	);
 	// Hidden (but measurable) until the first computed position lands, so the
 	// panel never paints a frame at 0,0 before floating-ui places it.
 	let positioned = $state(false);

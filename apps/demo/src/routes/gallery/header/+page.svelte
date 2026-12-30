@@ -140,6 +140,35 @@
 	</Case>
 
 	<Case
+		title="On a phone"
+		note="Choose Phone above. The main action keeps its words: the others go behind More, then its icon goes, then the name takes a second line. A label that is long for another reason has a short one for this width."
+		frame={false}
+	>
+		<div class="grid gap-3">
+			<div class={box}>
+				<PageHeader title="Sabine Lindner" onback={nothing} backAlways>
+					{#snippet actions()}
+						<Actions
+							primary={{ label: 'Rechnung erstellen', icon: 'document', onclick: nothing }}
+							secondary={[edit]}
+						/>
+					{/snippet}
+				</PageHeader>
+			</div>
+			<div class={box}>
+				<PageHeader title="Sabine Lindner" onback={nothing} backAlways>
+					{#snippet actions()}
+						<Actions
+							primary={{ label: '12 Änderungen speichern', short: 'Speichern', onclick: nothing }}
+							secondary={[{ label: 'Verwerfen', icon: 'undo', onclick: nothing }]}
+						/>
+					{/snippet}
+				</PageHeader>
+			</div>
+		</div>
+	</Case>
+
+	<Case
 		title="Tabs alone"
 		note="For a part of a page with views of its own. These are links, so each has an address."
 	>

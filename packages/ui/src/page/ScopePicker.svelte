@@ -9,6 +9,7 @@
 	import { DropdownMenu } from 'bits-ui';
 	import Icon from '../icon/Icon.svelte';
 	import { getKitContext } from '../context/index.js';
+	import { backCloses } from '../popup/back.svelte.js';
 	import type { Choice, Scope } from './types.js';
 
 	let { scope }: { scope: Scope } = $props();
@@ -19,6 +20,10 @@
 	const name = $derived(current ? `${scope.label} ${current.label}` : scope.label);
 
 	let open = $state(false);
+	backCloses(
+		() => open,
+		() => (open = false)
+	);
 
 	const triggerClass =
 		'vk-control flex h-(--control) max-w-full min-w-0 items-center gap-1.5 rounded-sm px-2 text-base ' +

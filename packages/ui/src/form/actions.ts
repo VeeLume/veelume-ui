@@ -43,6 +43,8 @@ export function recordFormActions(
 			const { count } = form;
 			return {
 				label: options.save ?? (count ? kit.labels.saveChanges({ count }) : kit.labels.save()),
+				// On a phone the count would push out the verb, which often stands last.
+				short: options.save ?? kit.labels.save(),
 				onclick: () => void form.submit(),
 				disabled: !form.dirty || form.undecided.length > 0,
 				busy: form.saving

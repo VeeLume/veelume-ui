@@ -6,7 +6,7 @@ import type { Snippet } from 'svelte';
 import type { LabelBag } from '../context/labels.js';
 import { writeFigure } from '../format/figure.js';
 import type { Format } from '../format/index.js';
-import type { StatusTone, Tone } from '../theme/types.js';
+import type { Badge, StatusTone } from '../theme/types.js';
 
 /** How a value is written. Without one, a number is a number and the rest is text. */
 export type ColumnKind =
@@ -27,7 +27,7 @@ export type Column<R> = {
 	/** A small second line under the value. */
 	detail?: (row: R) => string | undefined;
 	/** The value as a status. */
-	badge?: (row: R) => { label: string; tone: Tone } | null | undefined;
+	badge?: (row: R) => Badge | null | undefined;
 	/** A bar beside the value, from 0 to 1. */
 	bar?: (row: R) => number | undefined;
 	/** Colours the value, and its bar. */

@@ -94,6 +94,50 @@
 }
 
 /*
+ * What the system draws over the window: the status bar, the gesture handle. Nothing is
+ * read or tapped there. For what stands at the window's edge or in its middle; `edges()`
+ * in `popup/edges.ts` is the same for what opens from a control.
+ */
+/* Registered, so that a script reads the length and not the formula. */
+@property --safe-top {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 0px;
+}
+@property --safe-bottom {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 0px;
+}
+/* How round the display's corners are. CSS cannot ask, so an app that can sets it. */
+@property --corner {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 0px;
+}
+:root {
+	--safe-top: env(safe-area-inset-top, 0px);
+	--safe-bottom: env(safe-area-inset-bottom, 0px);
+	--corner-room: 0px;
+}
+/* A phone's display has round corners, and no inset covers them: with the gesture handle
+   switched off it is 0, and the corner hides the first letters down there. The room grows
+   with `--corner`; the least of it is for a phone that says nothing.
+
+   `--corner-room` is what the bottom bar needs beyond the inset for its words to stay
+   outside the curve. The bar puts it above and below: only below, its content would
+   hang too high. */
+@media (pointer: coarse) {
+	:root {
+		--safe-bottom: max(env(safe-area-inset-bottom, 0px), 12px, var(--corner) * 0.8 - 20px);
+		--corner-room: max(
+			0px,
+			max(6px, var(--corner) * 0.85 - 27px) - env(safe-area-inset-bottom, 0px)
+		);
+	}
+}
+
+/*
  * Sizes: a density is a whole set, and parts take their heights and insets from
  * it instead of having sizes of their own. `h-(--control)`, `px-(--pad)`.
  *
@@ -314,12 +358,12 @@
 	}
 	/* The middle of the window without a transform, see Dialog. */
 	.vk-dialog {
-		inset: 0;
+		inset: var(--safe-top) 0 var(--safe-bottom);
 		margin: auto;
 		height: fit-content;
 		/* Here, so that a dialog's own `max-w-…` wins. */
 		max-width: 28rem;
-		max-height: 80vh;
+		max-height: min(80vh, 100vh - var(--safe-top) - var(--safe-bottom) - 2rem);
 	}
 	.vk-field {
 		border: 1px solid var(--input);
@@ -653,9 +697,41 @@
 	pointer-events: none;
 }
 
-/* Two figures beside each other on a phone, as many as fit on a page. */
+/* A strip of figures, as many in a row as fit. The gaps are the lines between them, and
+   a short last row stretches, so no field stays empty. */
 .vk-figures {
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1px;
+	overflow: hidden;
+	border: 1px solid var(--border);
+	border-radius: calc(var(--radius) - 2px);
+	background: var(--border);
+}
+.vk-figures > * {
+	flex: 1 1 5rem;
+	min-width: min-content;
+	margin: 0;
+	padding: 0.5rem 0.625rem;
+	border-radius: 0;
+	background: var(--layer);
+}
+/* Nothing below the numbers: they stand level, also beside a label of two lines. */
+.vk-figures:not(:has([data-below])) > * {
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+}
+/* A number stays in one piece, and its field is as wide as it needs. */
+.vk-figures [data-short] {
+	white-space: nowrap;
+}
+.vk-figures > a:hover {
+	background: var(--muted);
+}
+/* Inside, or the strip's edge cuts it. */
+.vk-figures > a:focus-visible {
+	box-shadow: inset 0 0 0 2px var(--ring);
 }
 
 /* A start page. A row is as high as its smallest cards, and higher for a text that

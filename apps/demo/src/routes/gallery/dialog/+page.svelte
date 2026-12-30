@@ -24,7 +24,7 @@
 >
 	<Case
 		title="Dialog"
-		note="Tab stays inside. Escape and a press beside it close it, except that a press beside it does nothing once something was typed. The dialog draws Cancel and its verb itself, and Enter in a field presses the verb."
+		note="Tab stays inside. Escape, a phone's back and a press beside it close it, except that a press beside it does nothing once something was typed. The dialog draws Cancel and its verb itself, and Enter in a field presses the verb."
 	>
 		<div class="flex flex-wrap gap-3">
 			<Button variant="secondary" onclick={() => (open = 'plain')}>Open one</Button>

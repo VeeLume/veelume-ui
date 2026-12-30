@@ -44,10 +44,14 @@ function add(id: string, shortcut: Shortcut) {
 	defined.set(id, shortcut);
 }
 
-/** The kit's own. Some are keys an app may not take. */
+const BROWSER_SEARCH = 'Ctrl+Shift+F';
+const OWN_SEARCH = 'Ctrl+F';
+
+/** The kit's own. Some are keys an app may not take. Those of `search` depend on the
+ *  window, see `installKeys`. */
 export const kitKeys = {
 	searchAll: { keys: 'Ctrl+K', label: (l) => l.searchAll() },
-	search: { keys: 'Ctrl+Shift+F', label: (l) => l.goToSearch() },
+	search: { keys: BROWSER_SEARCH, label: (l) => l.goToSearch() },
 	settings: { keys: 'Ctrl+,', label: (l) => l.openSettings() },
 	shortcuts: { keys: 'Ctrl+/', label: (l) => l.shortcuts() },
 	nextRegion: { keys: 'F6', label: (l) => l.nextRegion() },
@@ -78,6 +82,25 @@ export function bindShortcut(
 	};
 }
 
+const answering = (is: (shortcut: Shortcut) => boolean) =>
+	bound.findLast(
+		({ shortcut, at }) =>
+			is(shortcut) && (!at || at()?.checkVisibility({ visibilityProperty: true }))
+	);
+
+/** For a page's own search field, `{@attach pageSearch}`: the search key puts the focus
+ *  there. The field over a `Surface.List` has it already. */
+export const pageSearch = (field: HTMLElement) =>
+	bindShortcut(
+		kitKeys.search,
+		() => {
+			field.focus();
+			// What is typed next replaces what was searched before.
+			if (field instanceof HTMLInputElement) field.select();
+		},
+		() => field
+	);
+
 export const isShortcut = (e: KeyboardEvent, shortcut: Shortcut) =>
 	isPress(e, readKeys(shortcut.keys), isMac());
 
@@ -93,21 +116,30 @@ export const isTyping = (target: EventTarget | null) =>
 export const isBlocked = () => !!document.querySelector('[aria-modal="true"]');
 
 let installed = false;
+let own = false;
 
-/** Once per window, by `setKitContext`. */
-export function installKeys(): void {
-	if (installed || typeof window === 'undefined') return;
+/** By `setKitContext`; listens once per window. In a window of the app's own no browser
+ *  has Ctrl+F, so there it is the search key. */
+export function installKeys({ ownWindow = false }: { ownWindow?: boolean } = {}): void {
+	if (typeof window === 'undefined') return;
+	own = ownWindow;
+	kitKeys.search.keys = own ? OWN_SEARCH : BROWSER_SEARCH;
+	if (installed) return;
 	installed = true;
 	installRegions(isBlocked);
 	window.addEventListener('keydown', (e) => {
-		if (e.defaultPrevented || e.isComposing || isBlocked()) return;
+		if (e.defaultPrevented || e.isComposing) return;
+		const search = isShortcut(e, kitKeys.search);
+		// The web view would open a search of its own, over a dialog as well.
+		if (own && search) e.preventDefault();
+		if (isBlocked()) return;
 		if (!e.ctrlKey && !e.metaKey && !e.altKey && isTyping(e.target)) return;
-		for (const { shortcut, run, at } of bound.toReversed()) {
-			if (!isShortcut(e, shortcut)) continue;
-			if (at && !at()?.checkVisibility({ visibilityProperty: true })) continue;
-			e.preventDefault();
-			if (!e.repeat) run();
-			return;
-		}
+		const answer =
+			answering((s) => isShortcut(e, s)) ??
+			// A page without a search field: the search over everything.
+			(search ? answering((s) => s === kitKeys.searchAll) : undefined);
+		if (!answer) return;
+		e.preventDefault();
+		if (!e.repeat) answer.run();
 	});
 }

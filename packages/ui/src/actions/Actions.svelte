@@ -9,7 +9,8 @@
 	 *
 	 * On a phone the main action keeps its words, since a lone check mark does not
 	 * say what it does. The others shrink to their icons, and where even that leaves
-	 * the title of the bar no room they go behind the More button.
+	 * the title of the bar no room they go behind the More button. Then the main
+	 * action drops its icon, and after that the title gets shorter.
 	 *
 	 * The overflow renders only when non-empty, so a More button never opens onto
 	 * nothing. While they are on screen the actions answer their shortcuts, and the
@@ -23,7 +24,7 @@
 	import Icon from '../icon/Icon.svelte';
 	import { offerActions } from '../palette/offers.js';
 	import { breakpoints } from '../theme/breakpoints.svelte.js';
-	import { givesWay, mostFor, peekActionRoom } from './room.js';
+	import { givesWay, mostFor, peekActionRoom, widthOf } from './room.js';
 	import type { Action } from './types.js';
 
 	let {
@@ -47,23 +48,30 @@
 	/** A lone icon, at its largest. */
 	const ICON = $derived(40 * breakpoints.scale);
 	const room = peekActionRoom();
-	const left = $derived(breakpoints.width < PHONE ? room?.() : undefined);
+	const phone = $derived(breakpoints.width < PHONE);
+	const left = $derived(phone ? room?.() : undefined);
+	const words = $derived(primary && phone ? (primary.short ?? primary.label) : primary?.label);
 	let primaryWidth = $state(0);
 	const folded = $derived(
 		!!primary &&
 			left !== undefined &&
 			givesWay(
-				left,
+				left.room,
 				primaryWidth,
 				// One without an icon keeps its words, at about 8 px a letter.
-				secondary.map((a) => (a.icon ? ICON : a.label.length * 8 * breakpoints.scale + 24)),
+				secondary.map((a) => (a.icon ? ICON : widthOf(a.label, false, breakpoints.scale))),
 				overflow.length ? ICON : 0
 			)
 	);
 	const beside = $derived(folded ? [] : secondary);
 	const behind = $derived(folded ? [...secondary, ...overflow] : overflow);
-	const most = $derived(
-		left === undefined ? undefined : mostFor(left, overflow.length || secondary.length ? ICON : 0)
+	const menu = $derived(overflow.length || secondary.length ? ICON : 0);
+	const most = $derived(left && mostFor(left.most, menu));
+	/** Judged by the words, not by what is drawn: that changes with the answer. */
+	const plain = $derived(
+		!!left &&
+			!!primary?.icon &&
+			widthOf(words ?? '', true, breakpoints.scale) > mostFor(left.room, menu)
 	);
 
 	let guarded = $state<Guarded>();
@@ -94,13 +102,13 @@
 		     motion beats a dead button with no explanation. -->
 		{#if action.busy}
 			<Spinner />
-		{:else if action.icon}
+		{:else if action.icon && !(variant === 'primary' && plain)}
 			<Icon icon={action.icon} />
 		{/if}
 		<!-- Beside the main action a label collapses on a phone, but only when
 		     an icon is there to carry the button, or it would be EMPTY. -->
 		<span class={variant === 'primary' ? 'min-w-0 truncate' : action.icon ? 'max-sm:sr-only' : ''}
-			>{action.label}</span
+			>{variant === 'primary' ? words : action.label}</span
 		>
 	</Button>
 {/snippet}

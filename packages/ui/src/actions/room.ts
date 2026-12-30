@@ -3,8 +3,12 @@ import { getContext, setContext } from 'svelte';
 
 const ROOM = Symbol('veelume-ui:action-room');
 
-/** In pixels. Undefined where nothing runs short. */
-export type ActionRoom = () => number | undefined;
+/**
+ * In pixels. `room` is what the actions may take beside a title of a good length,
+ * `most` what the main action may take before it is cut off itself: until then the
+ * title gives way. Undefined where nothing runs short.
+ */
+export type ActionRoom = () => { room: number; most: number } | undefined;
 
 export const setActionRoom = (room: ActionRoom) => setContext(ROOM, room);
 export const peekActionRoom = () => getContext<ActionRoom | undefined>(ROOM);
@@ -27,6 +31,10 @@ export function givesWay(
 	const rest = more ? [...others, more] : others;
 	return others.length > 0 && rest.reduce((sum, w) => sum + GAP + w, primary) > room;
 }
+
+/** About how wide a button is, before it is drawn: 8 px a letter, and its insets. */
+export const widthOf = (label: string, icon: boolean, scale: number) =>
+	(label.length * 8 + (icon ? 26 : 0)) * scale + 24;
 
 /** The most the main action may take, with a More button beside it. */
 export const mostFor = (room: number, more: number) => Math.max(0, room - (more ? more + GAP : 0));

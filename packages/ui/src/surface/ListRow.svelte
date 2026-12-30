@@ -1,10 +1,9 @@
 <script lang="ts" generics="R extends Row">
 	/** A row of the list form. Internal. */
 	import type { Snippet } from 'svelte';
-	import { statusBadgeClass } from '../badge/types.js';
+	import { badgeLook } from '../badge/types.js';
 	import { getKitContext } from '../context/index.js';
 	import FailedRow from '../state/FailedRow.svelte';
-	import { tintOf } from '../theme/tones.js';
 	import type { Place } from './tree.js';
 	import type { Row } from './types.js';
 
@@ -57,8 +56,8 @@
 	{#if row.badge}
 		{@const b =
 			typeof row.badge === 'string' ? { label: row.badge, tone: 'neutral' as const } : row.badge}
-		{@const look = tintOf(b.tone)}
-		<span class="{statusBadgeClass} {look.class}" style={look.style}>{b.label}</span>
+		{@const look = badgeLook(b)}
+		<span class={look.class} style={look.style}>{b.label}</span>
 	{/if}
 	<!-- Last, so that dates and amounts end at one edge down the list. -->
 	{#if row.trailing}

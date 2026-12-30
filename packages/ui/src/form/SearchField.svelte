@@ -3,6 +3,7 @@
 	 * Where something is searched: over a list, in a picker, in a menu. The glass
 	 * says what it is, and the X or Escape empties it.
 	 */
+	import type { Attachment } from 'svelte/attachments';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import { getKitContext } from '../context/index.js';
 	import Icon from '../icon/Icon.svelte';
@@ -36,7 +37,7 @@
 		| 'aria-expanded'
 		| 'aria-controls'
 		| 'aria-activedescendant'
-	> = $props();
+	> & { [attached: symbol]: Attachment<HTMLInputElement> } = $props();
 
 	const kit = getKitContext();
 
@@ -61,7 +62,7 @@
 		autocomplete="off"
 		aria-label={label ?? placeholder ?? kit.labels.search()}
 		placeholder={placeholder ?? kit.labels.search()}
-		class="h-full w-full min-w-0 flex-1 bg-transparent px-2 text-inherit outline-none
+		class="h-full w-full min-w-0 flex-1 bg-transparent px-2 text-inherit text-ellipsis outline-none
 		       [&::-webkit-search-cancel-button]:hidden"
 		{value}
 		oninput={(e) => onsearch(e.currentTarget.value)}

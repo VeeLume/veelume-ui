@@ -25,7 +25,7 @@ export type { Action, ActionIcon, Guard, ButtonSize, ButtonVariant } from './act
 // ── L1: keyboard ───────────────────────────────────────────────────────────
 // The app declares its shortcuts once; actions carry them. The kit answers them,
 // shows them beside the action and lists them in the settings.
-export { bindShortcut, defineShortcuts } from './keys/index.js';
+export { bindShortcut, defineShortcuts, pageSearch } from './keys/index.js';
 export type { Shortcut } from './keys/index.js';
 
 // ── L2: explanations ───────────────────────────────────────────────────────
