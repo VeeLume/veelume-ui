@@ -1,4 +1,4 @@
-import type { Tone } from '../theme/types.js';
+import type { Badge } from '../theme/types.js';
 import type { ExplainRow } from '../tooltip/Explain.svelte';
 
 /**
@@ -29,7 +29,7 @@ export type Fact = {
 	/** Leads to the record it names. */
 	href?: string;
 	/** A status, in place of the value. */
-	badge?: { label: string; tone: Tone };
+	badge?: Badge;
 	/** What is read letter by letter: an id, a build number. */
 	mono?: boolean;
 };

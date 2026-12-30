@@ -8,7 +8,7 @@
 
 import type { Failure } from '../state/types.js';
 import type { Column } from '../table/types.js';
-import type { Tone } from '../theme/types.js';
+import type { Badge } from '../theme/types.js';
 
 export type Row = {
 	/** Stable across refetches — expansion state and keyed `{#each}` depend on
@@ -25,7 +25,7 @@ export type Row = {
 	 */
 	/** For tiles: the address of a picture. Without one the tile says so by a sign. */
 	image?: string;
-	badge?: string | { label: string; tone: Tone };
+	badge?: string | Badge;
 	/** Where selecting the row leads. Omit for surfaces that select in place. */
 	href?: string;
 	/**

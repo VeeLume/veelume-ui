@@ -10,12 +10,11 @@
 	 * `Surface.List` on a page of its own.
 	 */
 	import type { Snippet } from 'svelte';
-	import { statusBadgeClass } from '../badge/types.js';
+	import { badgeLook } from '../badge/types.js';
 	import { getKitContext } from '../context/index.js';
 	import Icon from '../icon/Icon.svelte';
 	import FailedRow from '../state/FailedRow.svelte';
 	import type { Row } from '../surface/types.js';
-	import { tintOf } from '../theme/tones.js';
 	import { fills } from './fill.js';
 	import { cut, fitting } from './types.js';
 	import { sizeOf } from '../theme/size.js';
@@ -91,8 +90,8 @@
 		{#if r.badge}
 			{@const b =
 				typeof r.badge === 'string' ? { label: r.badge, tone: 'neutral' as const } : r.badge}
-			{@const look = tintOf(b.tone)}
-			<span class="{statusBadgeClass} {look.class}" style={look.style}>{b.label}</span>
+			{@const look = badgeLook(b)}
+			<span class={look.class} style={look.style}>{b.label}</span>
 		{/if}
 		<!-- Last, so that dates and amounts end at one edge down the list. -->
 		{#if r.trailing}<span class="shrink-0 tabular-nums">{r.trailing}</span>{/if}

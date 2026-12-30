@@ -1,8 +1,7 @@
 <script lang="ts" generics="R">
 	/** One value of a row, as its column says. Internal. */
-	import { statusBadgeClass } from '../badge/types.js';
+	import { badgeLook } from '../badge/types.js';
 	import { getKitContext } from '../context/index.js';
-	import { tintOf } from '../theme/tones.js';
 	import type { StatusTone } from '../theme/types.js';
 	import EditCell from './EditCell.svelte';
 	import NoValue from './NoValue.svelte';
@@ -33,8 +32,8 @@
 {:else if column.edit}
 	<EditCell {column} {row} {right} />
 {:else if badge}
-	{@const look = tintOf(badge.tone)}
-	<span class="{statusBadgeClass} {look.class}" style={look.style}>{badge.label}</span>
+	{@const look = badgeLook(badge)}
+	<span class={look.class} style={look.style}>{badge.label}</span>
 {:else}
 	{#if bar !== undefined}
 		<!-- At the start of its column whatever the figure’s length, so bars compare. -->

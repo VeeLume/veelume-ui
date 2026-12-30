@@ -30,3 +30,10 @@ export type StatusTone = 'primary' | 'neutral' | 'success' | 'warning' | 'destru
  * (`hue-wood`, from `veelume-theme --extra wood=60`), for a category.
  */
 export type Tone = StatusTone | `hue-${string}`;
+
+/**
+ * One badge, ready to draw. With `dot` it says how something stands right now
+ * ("Up to date", "Running"): a dark pill with a dot in the tone. Without, what kind
+ * something is, filled in the tone.
+ */
+export type Badge = { label: string; tone: Tone; dot?: boolean };

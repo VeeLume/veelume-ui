@@ -6,9 +6,8 @@
 	 * Only read: what can be changed is a `RecordForm`, and a figure that should
 	 * stand out is a `Figure`.
 	 */
-	import { statusBadgeClass } from '../badge/types.js';
+	import { badgeLook } from '../badge/types.js';
 	import { getKitContext } from '../context/index.js';
-	import { tintOf } from '../theme/tones.js';
 	import Explain from '../tooltip/Explain.svelte';
 	import type { Fact } from './types.js';
 
@@ -27,8 +26,8 @@
 				<dt class="wrap-break-word text-muted-foreground">{f.label}</dt>
 				<dd class="min-w-0 wrap-break-word tabular-nums">
 					{#if f.badge}
-						{@const look = tintOf(f.badge.tone)}
-						<span class="{statusBadgeClass} {look.class}" style={look.style}>{f.badge.label}</span>
+						{@const look = badgeLook(f.badge)}
+						<span class={look.class} style={look.style}>{f.badge.label}</span>
 					{:else if !f.value}
 						<span class="text-muted-foreground">{kit.labels.notSet()}</span>
 					{:else if f.explain}

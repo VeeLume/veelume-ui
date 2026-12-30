@@ -12,6 +12,14 @@
 		ready: { label: () => 'Ready', tone: 'success' },
 		late: { label: () => 'Late', tone: 'destructive' }
 	};
+	/** How things stand right now. */
+	const checks: StatusMap = {
+		idle: { label: () => 'Not started', tone: 'neutral', dot: true },
+		busy: { label: () => 'Counting stock', tone: 'primary', dot: true },
+		ok: { label: () => 'Up to date', tone: 'success', dot: true },
+		old: { label: () => 'Prices are old', tone: 'warning', dot: true },
+		off: { label: () => 'Printer offline', tone: 'destructive', dot: true }
+	};
 	/** Colours of the app's own, named in its theme. */
 	const kind: StatusMap = {
 		glass: { label: () => 'Glass', tone: 'hue-glass' },
@@ -73,6 +81,15 @@
 	<Case title="Status" note="The kit's six tones. An app gives each status a word and a tone.">
 		<div class="flex flex-wrap items-center gap-2">
 			{#each Object.keys(order) as s (s)}<StatusBadge status={s} map={order} />{/each}
+		</div>
+	</Case>
+
+	<Case
+		title="How it stands now"
+		note="With a dot, for checks beside each other. Only what wants something done is written in its colour."
+	>
+		<div class="flex flex-wrap items-center gap-2">
+			{#each Object.keys(checks) as s (s)}<StatusBadge status={s} map={checks} />{/each}
 		</div>
 	</Case>
 
