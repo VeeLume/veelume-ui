@@ -330,7 +330,7 @@ export function roles(seed: Seed, scheme: Scheme, seen: Seen = {}): Roles {
 				neutral(0.205, 1.2),
 				neutral(0.225, 1.5),
 				neutral(0.25, 1.6),
-				neutral(0.265, 1.6),
+				neutral(0.285, 1.6),
 				neutral(0.295, 1.6)
 			]
 		: [
