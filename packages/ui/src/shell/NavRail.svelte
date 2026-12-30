@@ -5,7 +5,7 @@
 	 * Settled rather than configurable:
 	 *   - it folds with the window's width, and the user may fold it themself
 	 *   - a section's sub pages are listed under it while the user is in it, and
-	 *     stay there while a record is open. Folded, they open in a small menu
+	 *     stay there while a record is open. Folded, they stand beside its icon
 	 *   - the account/settings block sits at the BOTTOM, below a divider
 	 *
 	 * What goes in that block is the app's — an avatar, a cog, both — so it

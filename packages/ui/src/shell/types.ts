@@ -44,8 +44,8 @@ export type NavItem = {
 	count?: () => number | null | undefined;
 	/**
 	 * The section's sub pages, one level. The sidebar lists them under the
-	 * section while the user is in it, a folded sidebar opens them in a menu, and
-	 * on a phone the page's title does. Give the section the `path` of the page it
+	 * section while the user is in it, a folded sidebar shows them beside its icon, and
+	 * on a phone the page's title opens them. Give the section the `path` of the page it
 	 * should open, usually the first.
 	 */
 	pages?: NavItem[];

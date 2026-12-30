@@ -619,7 +619,8 @@ archetype E, with no collection to give a `Surface.Root`.
   record take turns, and there the whole layout changes, so the title may move.
 - **Sub pages and views are two things.** Sub pages of a section are `NavItem.pages`:
   the sidebar lists them under their section, with a `count` where it helps, and keeps
-  them there while a record is open; folded, they open in a small menu. Tabs in a
+  them there while a record is open. Folded, the icon leads where the row does, and the
+  sub pages stand beside it: by resting on it, with the keyboard, or with a tap. Tabs in a
   `PageHeader` always mean another view of THIS page or record, never another page of
   the section. They sit in the middle and take the row below when they do not fit.
 - **On a phone the main action keeps its words**, since a lone check mark does not say what it
