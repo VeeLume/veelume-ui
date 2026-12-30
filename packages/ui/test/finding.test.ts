@@ -27,6 +27,14 @@ test('what the app found stays, though the words do not show why', () => {
 	]);
 });
 
+test('what the app found stays in its order, and its best hit places the kind', () => {
+	const found = [item('Ships', 'Drake Cutlass'), item('Ships', 'Cutlass Special')];
+	assert.deepEqual(labels(ranked([item('Pages', 'My cutlass')], found, 'cutlass')), [
+		['Ships', 'Drake Cutlass', 'Cutlass Special'],
+		['Pages', 'My cutlass']
+	]);
+});
+
 test('the detail and the kind are searched too, and accents do not matter', () => {
 	const held = [item('Suppliers', 'Elm Timber', 'Boards'), item('Pages', 'Übersicht')];
 	assert.deepEqual(labels(ranked(held, [], 'supp boards')), [['Suppliers', 'Elm Timber']]);

@@ -33,7 +33,8 @@ function distance(item: Found, query: string): number | null {
 /**
  * What a search shows, by kind. The kind with the best hit comes first, so what
  * was meant is on top whatever it is. `found` was searched by the app, which may
- * know better why it fits, so nothing of it is left out for not matching.
+ * know better why it fits: nothing of it is left out for not matching, and those of
+ * a kind stay in the app's order.
  */
 export function ranked(
 	held: readonly Found[],
@@ -42,9 +43,14 @@ export function ranked(
 	perKind = 8
 ): FoundGroup[] {
 	const q = fold(query.trim());
+	const nearest = new Map<string, number>();
+	for (const item of found) {
+		const at = q ? (distance(item, q) ?? 5) : 0;
+		nearest.set(item.kind, Math.min(at, nearest.get(item.kind) ?? at));
+	}
 	const rated = [
 		...held.map((item) => ({ item, at: q ? distance(item, q) : 0 })),
-		...found.map((item) => ({ item, at: q ? (distance(item, q) ?? 5) : 0 }))
+		...found.map((item) => ({ item, at: nearest.get(item.kind)! }))
 	].filter((r): r is { item: Found; at: number } => r.at !== null);
 	rated.sort((a, b) => a.at - b.at);
 
