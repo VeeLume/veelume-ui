@@ -18,7 +18,7 @@
 	import { getKitContext } from '../context/index.js';
 	import { ariaKeys, kitKeys } from '../keys/index.js';
 	import Keys from '../keys/Keys.svelte';
-	import Bubble from './Bubble.svelte';
+	import Amount from './Amount.svelte';
 	import RailMenu from './RailMenu.svelte';
 	import { activeNav, railRowClass, type NavGroup, type NavItem } from './types.js';
 
@@ -68,23 +68,10 @@
 	const foldLabel = $derived(showLabels ? kit.labels.foldSidebar() : kit.labels.unfoldSidebar());
 </script>
 
-{#snippet amount(i: NavItem)}
-	{@const badge = i.badge?.()}
-	{@const count = i.count?.()}
-	{#if badge}
-		<Bubble count={badge} />
-	{:else if count != null}
-		<span class="text-xs font-normal text-muted-foreground tabular-nums">
-			{kit.format.number(count)}
-		</span>
-	{/if}
-{/snippet}
-
 {#snippet row(i: NavItem)}
 	{@const inside = current.section === i}
 	<!-- On a sub page the tint is the sub page's; the section is only named. -->
 	{@const here = inside && !(showLabels && current.page)}
-	{@const badge = i.badge?.()}
 	{#if !showLabels && i.pages?.length}
 		<RailMenu section={i} active={inside} current={current.page} />
 	{:else}
@@ -102,10 +89,8 @@
 			{#if i.icon}<Icon icon={i.icon} size="control" weight={inside ? 'fill' : 'regular'} />{/if}
 			{#if showLabels}
 				<span class="min-w-0 flex-1 truncate">{i.label}</span>
-				{@render amount(i)}
-			{:else if badge}
-				<Bubble count={badge} class="absolute -top-1 -right-1" />
 			{/if}
+			<Amount item={i} corner={!showLabels} />
 		</a>
 	{/if}
 {/snippet}
@@ -215,7 +200,7 @@
 							aria-current={here ? 'page' : undefined}
 						>
 							<span class="min-w-0 flex-1 truncate">{p.label}</span>
-							{@render amount(p)}
+							<Amount item={p} />
 						</a>
 					{/each}
 				{/if}

@@ -39,7 +39,8 @@ export type NavItem = {
 	 */
 	badge?: () => number | null | undefined;
 	/** How much there is, not that something happened: a quiet number at the end
-	 *  of the row. A function for the same reason as `badge`. */
+	 *  of the row, or at the icon where the sidebar is folded. A function for the
+	 *  same reason as `badge`. */
 	count?: () => number | null | undefined;
 	/**
 	 * The section's sub pages, one level. The sidebar lists them under the
