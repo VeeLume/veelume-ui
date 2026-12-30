@@ -61,6 +61,7 @@ export type {
 	NavIcon,
 	NavItem,
 	NavStrategy,
+	WindowControls,
 	ShellContext
 } from './shell/index.js';
 

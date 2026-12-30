@@ -23,6 +23,7 @@
 		settings = '/settings',
 		foldKey = 'veelume-ui:sidebar',
 		class: klass = 'h-svh',
+		bar = undefined,
 		children
 	}: {
 		groups: NavGroup[];
@@ -35,6 +36,8 @@
 		foldKey?: string;
 		/** The frame's height. The whole window, unless it sits inside a page. */
 		class?: string;
+		/** Over the whole width: `Shell.WindowBar`, in an app that draws its own title bar. */
+		bar?: Snippet;
 		children: Snippet;
 	} = $props();
 
@@ -45,6 +48,7 @@
 		groups: () => groups,
 		activePath: () => activePath,
 		settings: () => settings,
+		windowBar: () => !!bar,
 		route: () => page.url.pathname,
 		// svelte-ignore state_referenced_locally
 		foldKey
@@ -77,8 +81,15 @@
 
 <!-- Sideways, a phone has its camera or its navigation buttons at an end. -->
 <div
-	class="flex overflow-hidden bg-background pr-[env(safe-area-inset-right,0px)]
-	       pl-[env(safe-area-inset-left,0px)] {klass}"
+	class="flex overflow-hidden pr-[env(safe-area-inset-right,0px)] pl-[env(safe-area-inset-left,0px)]
+	       {bar ? 'flex-col bg-sunk' : 'bg-background'} {klass}"
+	data-window-bar={bar && outermost ? '' : undefined}
 >
-	{@render children()}
+	{#if bar}
+		{@render bar()}
+		<!-- What stands in here is under the bar already. -->
+		<div class="flex min-h-0 flex-1 overflow-hidden [--safe-top:0px]">{@render children()}</div>
+	{:else}
+		{@render children()}
+	{/if}
 </div>

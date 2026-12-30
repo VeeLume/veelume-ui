@@ -18,7 +18,8 @@
 		item,
 		class: klass = ''
 	}: {
-		/** The brand row at the rail's top — see `NavRail`'s prop note. At bar
+		/** The brand row at the rail's top — see `NavRail`'s prop note. Left out under a
+		 *  `Shell.WindowBar`, which has the name and takes the bell. At bar
 		 *  widths the rail (and with it the bell) is gone; the More badge is
 		 *  the narrow-width carrier of an unread count. */
 		header?: Snippet<[{ showLabels: boolean }]>;
@@ -37,9 +38,10 @@
 		groups={shell.groups}
 		activePath={shell.activePath}
 		showLabels={shell.showLabels}
-		onsearch={shell.search ?? undefined}
-		onfold={shell.canFold ? shell.toggleLabels : undefined}
-		{header}
+		onsearch={shell.hasWindowBar ? undefined : (shell.search ?? undefined)}
+		onfold={shell.canFold && !shell.hasWindowBar ? shell.toggleLabels : undefined}
+		header={shell.hasWindowBar ? undefined : header}
+		edge={!shell.hasWindowBar}
 		{footer}
 		{item}
 		class={klass}

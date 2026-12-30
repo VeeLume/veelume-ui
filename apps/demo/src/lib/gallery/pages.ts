@@ -162,6 +162,7 @@ export const groups: readonly GalleryGroup[] = [
 				]
 			},
 			{ path: 'app-shell', label: 'App shell', bleed: true, parts: ['AppShell'] },
+			{ path: 'window-bar', label: 'Window bar', bleed: true, parts: ['Shell.WindowBar'] },
 			{ path: 'header', label: 'Page header', parts: ['PageHeader', 'ViewTabs'] },
 			{ path: 'split', label: 'Split', parts: ['Surface.Split'] },
 			{ path: 'supporting', label: 'Supporting pane', parts: ['Surface.Supporting'] },

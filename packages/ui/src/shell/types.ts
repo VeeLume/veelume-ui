@@ -7,6 +7,7 @@
  * independently.
  */
 
+import type { Attachment } from 'svelte/attachments';
 import type { Icon, IconOf } from '../theme/types.js';
 
 /** The shared icon union (`theme/types.ts`), under this module's name. */
@@ -49,6 +50,23 @@ export type NavItem = {
 	 * should open, usually the first.
 	 */
 	pages?: NavItem[];
+};
+
+/** What the window's buttons in `Shell.WindowBar` do. The app has them from its shell
+ *  (Tauri, Electron): the kit draws and does not know how a window is asked. */
+export type WindowControls = {
+	/** Reactive, for the button that then restores. */
+	readonly maximized: boolean;
+	minimize(): void;
+	toggleMaximize(): void;
+	close(): void;
+	/**
+	 * On the maximize button. Windows 11 opens its layout menu only over a button it knows,
+	 * so an app that wants it lays a native one over this one, and says with
+	 * `maximizeLit` that the pointer is on it, which the page then no longer sees.
+	 */
+	readonly maximizeButton?: Attachment<HTMLElement>;
+	readonly maximizeLit?: boolean;
 };
 
 export type NavGroup = {
