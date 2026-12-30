@@ -78,6 +78,15 @@ export function bindShortcut(
 	};
 }
 
+/** For a page's own search field, `{@attach pageSearch}`: Ctrl+Shift+F puts the focus
+ *  there. The field over a `Surface.List` has it already. */
+export const pageSearch = (field: HTMLElement) =>
+	bindShortcut(
+		kitKeys.search,
+		() => field.focus(),
+		() => field
+	);
+
 export const isShortcut = (e: KeyboardEvent, shortcut: Shortcut) =>
 	isPress(e, readKeys(shortcut.keys), isMac());
 

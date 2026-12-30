@@ -3,6 +3,7 @@
 	 * Where something is searched: over a list, in a picker, in a menu. The glass
 	 * says what it is, and the X or Escape empties it.
 	 */
+	import type { Attachment } from 'svelte/attachments';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import { getKitContext } from '../context/index.js';
 	import Icon from '../icon/Icon.svelte';
@@ -36,7 +37,7 @@
 		| 'aria-expanded'
 		| 'aria-controls'
 		| 'aria-activedescendant'
-	> = $props();
+	> & { [attached: symbol]: Attachment<HTMLInputElement> } = $props();
 
 	const kit = getKitContext();
 

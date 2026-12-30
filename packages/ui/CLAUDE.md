@@ -717,7 +717,8 @@ archetype E, with no collection to give a `Surface.Root`.
   still work.
 - **An app declares its shortcuts in one file, imported by the root layout**, so that the
   settings list them all. An action carries its `shortcut`; the part that shows it answers the
-  key while it is on screen and shows it. `bindShortcut` is for what is no action.
+  key while it is on screen and shows it. `bindShortcut` is for what is no action,
+  and `{@attach pageSearch}` gives Ctrl+Shift+F to a search field that is not over a `Surface.List`.
 - **⚑ A shortcut that cannot be is refused where it is declared**: what the browser has, a
   letter alone, Ctrl+Alt (it writes signs), and what is taken in the same place. While a dialog
   is open the page behind it answers nothing.
