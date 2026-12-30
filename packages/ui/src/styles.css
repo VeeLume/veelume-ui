@@ -119,6 +119,23 @@
 	--safe-top: env(safe-area-inset-top, 0px);
 	--safe-bottom: env(safe-area-inset-bottom, 0px);
 	--corner-room: 0px;
+	/* The height of an app's own title bar (Shell.WindowBar). */
+	--window-bar: 2.5rem;
+}
+/* What opens over the page (a dialog, a sheet, a menu) stays under the title bar, as
+   it does under a phone's status bar. */
+:root:has([data-window-bar]) {
+	--safe-top: calc(env(safe-area-inset-top, 0px) + var(--window-bar));
+}
+/* Over a dialog's shade and in reach there: the window can always be moved and closed.
+   Only the app's own frame has the attribute, not one shown inside a page. */
+[data-window-bar] > .vk-window-bar {
+	z-index: 60;
+	pointer-events: auto;
+	app-region: drag;
+}
+[data-window-bar] > .vk-window-bar :is(button, a, input, [role='dialog'], [role='menu']) {
+	app-region: no-drag;
 }
 /* A phone's display has round corners, and no inset covers them: with the gesture handle
    switched off it is 0, and the corner hides the first letters down there. The room grows

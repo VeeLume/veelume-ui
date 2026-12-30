@@ -177,6 +177,13 @@ export type LabelBag = {
 	/** The sidebar's own toggle: names beside the icons, or icons alone. */
 	foldSidebar: () => string;
 	unfoldSidebar: () => string;
+	/** Accessible names of an app's own title bar and of the window's buttons in it. */
+	windowBar: () => string;
+	windowButtons: () => string;
+	minimizeWindow: () => string;
+	maximizeWindow: () => string;
+	restoreWindow: () => string;
+	closeWindow: () => string;
 	/** Names the list that leads from one record to another, where the page
 	 *  itself has no name to put there. */
 	openAnother: () => string;
@@ -501,6 +508,12 @@ export const englishLabels: LabelBag = {
 	views: () => 'Views',
 	foldSidebar: () => 'Fold the sidebar',
 	unfoldSidebar: () => 'Unfold the sidebar',
+	windowBar: () => 'Title bar',
+	windowButtons: () => 'Window',
+	minimizeWindow: () => 'Minimize',
+	maximizeWindow: () => 'Maximize',
+	restoreWindow: () => 'Restore',
+	closeWindow: () => 'Close window',
 	openAnother: () => 'Open another',
 	notifications: () => 'Notifications',
 	clearAll: () => 'Clear all',
@@ -721,6 +734,12 @@ export const germanLabels: LabelBag = {
 	views: () => 'Ansichten',
 	foldSidebar: () => 'Seitenleiste einklappen',
 	unfoldSidebar: () => 'Seitenleiste ausklappen',
+	windowBar: () => 'Titelleiste',
+	windowButtons: () => 'Fenster',
+	minimizeWindow: () => 'Minimieren',
+	maximizeWindow: () => 'Maximieren',
+	restoreWindow: () => 'Wiederherstellen',
+	closeWindow: () => 'Fenster schließen',
 	openAnother: () => 'Anderen Eintrag öffnen',
 	notifications: () => 'Benachrichtigungen',
 	clearAll: () => 'Alle entfernen',

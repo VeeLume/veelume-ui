@@ -39,6 +39,9 @@ export type ShellContext = {
 	readonly showRail: boolean;
 	/** Bottom bar visibility: composed AND the width is compact/medium. */
 	readonly showBottom: boolean;
+	/** Whether the app draws its own title bar (`Shell.Root`'s `bar`). It then has the
+	 *  app's name, the search and the fold button, and the rail leaves them out. */
+	readonly hasWindowBar: boolean;
 	/** Whether the rail shows names beside its icons: by the window's width,
 	 *  until the user says otherwise. */
 	readonly showLabels: boolean;
@@ -71,6 +74,7 @@ export function createShellContext(input: {
 	/** The route, read only when `activePath` gives none. */
 	route: () => string;
 	settings: () => string | null;
+	windowBar: () => boolean;
 	/** Where the user's folding is kept, per device. */
 	foldKey: string;
 }): ShellContext {
@@ -118,6 +122,9 @@ export function createShellContext(input: {
 		},
 		get showBottom() {
 			return bottomBars > 0 && breakpoints.showBottomNav;
+		},
+		get hasWindowBar() {
+			return input.windowBar();
 		},
 		get showLabels() {
 			return breakpoints.isDesktop && labels.value[width()];

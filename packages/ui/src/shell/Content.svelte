@@ -33,7 +33,12 @@
 	const shell = getShellContext();
 </script>
 
-<div class="flex min-w-0 flex-1 flex-col overflow-hidden">
+<!-- Under a window bar the bar and the rail are one ground, and the content lies on it. -->
+<div
+	class="flex min-w-0 flex-1 flex-col overflow-hidden {shell.hasWindowBar
+		? `border-t border-border bg-background ${shell.showRail ? 'rounded-tl-lg border-l' : ''}`
+		: ''}"
+>
 	<!-- Status bar / notch inset (0 on desktop). Non-scrolling, so sticky
 	     headers below it can never slide under the system bar. -->
 	<div class="shrink-0 bg-background" style="height: var(--safe-top)"></div>

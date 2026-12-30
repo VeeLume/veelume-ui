@@ -28,6 +28,7 @@
 		showLabels = false,
 		onfold = undefined,
 		onsearch = undefined,
+		edge = true,
 		header,
 		footer,
 		item,
@@ -41,6 +42,8 @@
 		onfold?: () => void;
 		/** Shows the field that finds everything, and opens it. */
 		onsearch?: () => void;
+		/** The line to the content. Under a window bar the content draws it. */
+		edge?: boolean;
 		/**
 		 * The brand row — wordmark leading, and for an app with background work,
 		 * the bell trailing (the presence axis: stibu is user-reactive and mounts
@@ -99,7 +102,7 @@
      there. -->
 <nav
 	data-region
-	class="flex shrink-0 flex-col border-r border-border bg-sunk pt-(--safe-top)
+	class="flex shrink-0 flex-col bg-sunk pt-(--safe-top) {edge ? 'border-r border-border' : ''}
 	       pb-[max(0.75rem,var(--safe-bottom))] {showLabels
 		? 'w-56 px-3'
 		: 'w-16 items-center px-2'} {klass}"
