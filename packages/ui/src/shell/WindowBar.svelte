@@ -138,8 +138,15 @@
 		<div class="flex items-center justify-end gap-1 self-stretch {controls ? '' : 'pr-2'}">
 			{@render children?.()}
 			{#if controls}
-				<!-- No stops for the Tab key: Alt+Space opens the system's own menu for them. -->
-				<div class="flex self-stretch pl-1" role="group" aria-label={kit.labels.windowButtons()}>
+				<!-- No stops for the Tab key: Alt+Space opens the system's own menu for them.
+				     The press ends here: a dialog takes one outside of it as "close me", and
+				     minimizing the window is not that. Above an open popup's catcher too. -->
+				<div
+					class="relative z-50 flex self-stretch pl-1"
+					role="group"
+					aria-label={kit.labels.windowButtons()}
+					onpointerdown={(e) => e.stopPropagation()}
+				>
 					<button
 						type="button"
 						tabindex="-1"
