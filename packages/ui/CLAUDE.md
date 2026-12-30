@@ -544,6 +544,9 @@ archetype E, with no collection to give a `Surface.Root`.
   8, 12, 16, 24, 32 or 48.
 - **Corners go by what they round:** `rounded-sm` controls, `rounded-md` fields and menus,
   `rounded-lg` cards and dialogs. **Only a status badge is a pill.**
+- **A badge with a dot says how something stands now, a filled one what kind it is.** "Up to
+  date", "Running" and "Paused" take `dot` in their status map; "Reply" and "Video" do not.
+  `badgeLook` is the one source for both.
 - **An app gives a neutral and one accent; the kit derives every other colour** and solves its
   contrast (`theme/palette.ts`, tested). `veelume-theme` writes the app's `theme.css`; nobody
   edits the numbers in it. Status colours are the kit's and the same in every app. A colour only
@@ -555,8 +558,8 @@ archetype E, with no collection to give a `Surface.Root`.
 - **The accent's tint (`bg-accent`) means selected or on, and nothing else**, but for the one
   `LeadCard` a page may have. Hover is `bg-muted`.
 - **Every card looks the same, and none sits in another.** Raised, a thin outline, no shadow.
-  What matters more stands out by its size: several `Figure`s share one card instead of having
-  a box each.
+  What matters more stands out by its size: several `Figure`s share one strip (`Figures`, a field
+  for each) instead of having a card each.
 - **A colour never says it alone.** A figure's note says in words whether it is good news, and
   every part of a `StackedBar` is named and counted. Good and bad differ in lightness, tested for
   red-green blindness. An app's own hues share one, so two can look the same: `veelume-theme`

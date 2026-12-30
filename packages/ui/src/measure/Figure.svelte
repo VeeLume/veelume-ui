@@ -3,7 +3,7 @@
 	 * One number that matters, large, with what it counts above it and what to
 	 * make of it below.
 	 *
-	 * It has no frame of its own. Several stand in one card (`Figures`); a card
+	 * It has no frame of its own. Several share one strip (`Figures`); a card
 	 * around each would be a page of boxes with a number in every one.
 	 */
 	import type { Snippet } from 'svelte';
@@ -64,17 +64,18 @@
 		>
 	{:else}
 		<span
+			data-short={value.length <= 20 ? '' : undefined}
 			class="block min-h-8 leading-8 font-semibold wrap-break-word {value.length > 11
 				? 'text-lg'
 				: 'text-2xl'}">{value}</span
 		>
 	{/if}
 	{#if failed && value !== null}
-		<FailedPart {...failed} class="text-xs" />
+		<div data-below><FailedPart {...failed} class="text-xs" /></div>
 	{:else if note && !failed}
-		<span class="block text-xs {noteTone[tone]}">{note}</span>
+		<span data-below class="block text-xs {noteTone[tone]}">{note}</span>
 	{/if}
-	{#if children}<span class="mt-2 block">{@render children()}</span>{/if}
+	{#if children}<span data-below class="mt-2 block">{@render children()}</span>{/if}
 {/snippet}
 
 {#if href && !failed}

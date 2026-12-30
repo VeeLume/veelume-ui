@@ -697,9 +697,41 @@
 	pointer-events: none;
 }
 
-/* Two figures beside each other on a phone, as many as fit on a page. */
+/* A strip of figures, as many in a row as fit. The gaps are the lines between them, and
+   a short last row stretches, so no field stays empty. */
 .vk-figures {
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1px;
+	overflow: hidden;
+	border: 1px solid var(--border);
+	border-radius: calc(var(--radius) - 2px);
+	background: var(--border);
+}
+.vk-figures > * {
+	flex: 1 1 5rem;
+	min-width: min-content;
+	margin: 0;
+	padding: 0.5rem 0.625rem;
+	border-radius: 0;
+	background: var(--layer);
+}
+/* Nothing below the numbers: they stand level, also beside a label of two lines. */
+.vk-figures:not(:has([data-below])) > * {
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+}
+/* A number stays in one piece, and its field is as wide as it needs. */
+.vk-figures [data-short] {
+	white-space: nowrap;
+}
+.vk-figures > a:hover {
+	background: var(--muted);
+}
+/* Inside, or the strip's edge cuts it. */
+.vk-figures > a:focus-visible {
+	box-shadow: inset 0 0 0 2px var(--ring);
 }
 
 /* A start page. A row is as high as its smallest cards, and higher for a text that
